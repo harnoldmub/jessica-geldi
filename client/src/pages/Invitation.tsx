@@ -410,11 +410,10 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
           <div className="relative text-center">
             <h1 className="font-normal tracking-tight" style={{ fontFamily: "\"Bodoni Moda\", serif", fontSize: "clamp(3rem, 15vw, 5rem)", lineHeight: 0.85 }}>
               <span className="block text-left">Geldy</span>
-              <span className="block whitespace-nowrap"><span className="signature">&amp;</span> Jessica</span>
+              <span className="block whitespace-nowrap"><span style={{ fontFamily: "'Great Vibes', cursive", fontWeight: 400 }}>&amp;</span> Jessica</span>
             </h1>
-            <p className="mt-5 font-body text-xl font-light italic">{event.date}</p>
-            <Caps className="mt-3">{event.label}</Caps>
-            <Caps className="mt-1">Kinshasa, Congo</Caps>
+            <p className="mt-5 text-xl font-light italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 300 }}>{event.date}</p>
+            <div style={{ fontFamily: "'Roboto Slab', serif", fontWeight: 300 }} className="mt-3 text-xs tracking-wide"><p>{event.label}</p><p className="mt-1">Kinshasa, Congo</p></div>
           </div>
         </div>
       ),
