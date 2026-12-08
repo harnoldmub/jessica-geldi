@@ -588,7 +588,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) throw new Error("Numéro international requis (+...)");
         const response = await fetch("https://graph.facebook.com/" + (process.env.WHATSAPP_GRAPH_VERSION || "v23.0") + "/" + encodeURIComponent(phoneId) + "/messages", {
           method:"POST", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-          body:JSON.stringify({messaging_product:"whatsapp",to:phone.slice(1),type:"template",template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE || "fr"},components:[{type:"body",parameters:[guest.firstName,weddingEvents[input.data.event].label,buildInvitationLink(req,guest.token)].map(text=>({type:"text",text}))}]}}),
+          body:JSON.stringify({messaging_product:"whatsapp",to:phone.slice(1),type:"template",template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE || "fr"},components:[{type:"body",parameters:[guest.firstName,buildInvitationLink(req,guest.token)].map(text=>({type:"text",text}))}]}}),
           signal:AbortSignal.timeout(20000)
         });
         const result = await response.json();

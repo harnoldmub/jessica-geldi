@@ -1803,7 +1803,7 @@ export default function Admin() {
                   } as CSSProperties : undefined}
                   className="admin-guest-card rounded-2xl p-4 md:p-5"
                 >
-                  <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" disabled={whatsappBusy || !guest.phone || guest.status==="declined" || guest.invitationStatus==="sent"} checked={whatsappSelected.includes(guest.id)} onChange={e=>setWhatsappSelected(old=>e.target.checked?[...new Set([...old,guest.id])]:old.filter(id=>id!==guest.id))}/> Sélectionner pour WhatsApp</label>
+                  <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" disabled={whatsappBusy || !guest.phone || guest.status==="declined" || guest.invitationStatus==="sent"} checked={whatsappSelected.includes(guest.id)} onChange={e=>setWhatsappSelected(old=>e.target.checked?Array.from(new Set([...old,guest.id])):old.filter(id=>id!==guest.id))}/> Sélectionner pour WhatsApp</label>
                   {/* Nom + statut */}
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div className="space-y-1 min-w-0">
