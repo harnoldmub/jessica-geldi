@@ -46,35 +46,35 @@ const inviteThemes: Record<WeddingEventKey, {
   Icon: (props: { className?: string }) => JSX.Element;
 }> = {
   customary: {
-    band: "#7a3f2a",
-    bandInk: "#f6e9dc",
-    bandAccent: "#e3b98f",
-    paper: "#f6efe4",
-    ink: "#3b261f",
-    accent: "#b66e4b",
-    soft: "#d8a677",
-    wash: ["#ead6bd", "#d8b896"],
+    band: "#171D43",
+    bandInk: "#FBEDD0",
+    bandAccent: "#DCC18A",
+    paper: "#FBEDD0",
+    ink: "#171D43",
+    accent: "#171D43",
+    soft: "#DCC18A",
+    wash: ["#FBEDD0", "#DCC18A"],
     botanical: flowerStem,
     Icon: DrumIcon,
   },
   civil: {
-    band: "#b87a8c",
-    bandInk: "#fff6f8",
-    bandAccent: "#fbe3ea",
-    paper: "#fff8f8",
-    ink: "#3a2a33",
-    accent: "#c88fa0",
-    soft: "#dcc6e8",
-    wash: ["#f8d7da", "#f3c3cb"],
+    band: "#456352",
+    bandInk: "#FBE8BF",
+    bandAccent: "#E7BD7D",
+    paper: "#FBE8BF",
+    ink: "#456352",
+    accent: "#456352",
+    soft: "#E7BD7D",
+    wash: ["#FBE8BF", "#E7BD7D"],
     botanical: peony,
     Icon: RingsIcon,
   },
   // Soirée : le rouge bordeaux domine, rehaussé d'or
   evening: {
-    band: "#661c24",
+    band: "#710B20",
     bandInk: "#f6ece8",
     bandAccent: "#d8b56e",
-    paper: "#faf4f2",
+    paper: "#FDE5CA",
     ink: "#2b1013",
     accent: "#7a1f2a",
     soft: "#d8b56e",
@@ -393,7 +393,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
   type Tone = { style: CSSProperties; ink: string; accent: string; onAccent: string };
   const strong: Tone = { style: band, ink: theme.bandInk, accent: theme.bandAccent, onAccent: theme.band };
   const light: Tone = { style: tint, ink: theme.ink, accent: theme.accent, onAccent: "#fff" };
-  const programItems = program.length ? program : [{ time: event.time, title: event.label, text: "" }];
+  const programItems = eventKey === "civil" ? [{ time: "13H", title: "Mariage civil", text: "" }, { time: "15H", title: "Bénédiction nuptiale", text: "" }] : [{ time: event.time, title: event.label, text: "" }];
 
   /*
    * Rythme du faire-part (inspiré des invitations « billet ») : un billet fort en ouverture,
@@ -404,31 +404,18 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       key: "opening",
       tone: "strong",
       render: (t) => (
-        <div className="pb-6">
-          {/* Monogramme G & J en escalier, uniquement sur l'invitation de la soirée */}
-          {eventKey === "evening" && (
-            <p className="mx-auto -mb-3 w-fit font-serif leading-[0.8] text-left" style={{ color: "rgb(0 0 0 / 0.5)" }} aria-label="G et J">
-              <span aria-hidden className="block text-[4.2rem]">G</span>
-              <span aria-hidden className="-mt-1 block pl-[1.9rem] text-[2.2rem]">&amp;</span>
-              <span aria-hidden className="-mt-2 block pl-[3.3rem] text-[4.2rem]">J</span>
-            </p>
-          )}
-          <div className="relative mx-auto max-w-[360px]">
-            <div className="mx-auto w-[72%]" style={{ color: t.accent }}>
-              {/* Un dessin de cadre par célébration : arche (coutumier), dentelle (civil), Art déco (soirée) */}
-              <MedallionFrame className="aspect-[320/380]">
-                <img src={heroMain} alt="Geldy et Jessica" width={900} height={1350} {...{ fetchpriority: "high" }} decoding="async" className="h-full w-full object-cover object-[50%_32%]" />
-              </MedallionFrame>
-            </div>
-            <p className="pointer-events-none absolute inset-0" style={{ color: t.ink }}>
-              <span className="signature absolute left-0 top-[12%] block text-[3.6rem] leading-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">Geldy</span>
-              <span className="signature absolute bottom-[8%] right-0 block text-[3.6rem] leading-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">Jessica</span>
-            </p>
+        <div className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden px-5 pb-12 text-white">
+          <img src={heroMain} alt="Geldy et Jessica" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 35%, ${theme.band}55 60%, ${theme.band} 100%)` }} />
+          <div className="relative text-center">
+            <h1 className="font-serif font-normal tracking-tight" style={{ fontSize: "clamp(4rem, 17vw, 6rem)", lineHeight: 0.85 }}>
+              <span className="block text-left">Geldy</span>
+              <span className="block whitespace-nowrap"><span className="signature">&amp;</span> Jessica</span>
+            </h1>
+            <p className="mt-5 font-body text-xl font-light italic">{event.date}</p>
+            <Caps className="mt-3">{event.label}</Caps>
+            <Caps className="mt-1">Kinshasa, Congo</Caps>
           </div>
-          {/* Sous la photo : la date, la célébration, puis le lieu */}
-          <p className="mt-7 font-body text-[1.45rem] leading-tight">{event.date}</p>
-          <Caps className="mt-2" style={{ color: t.accent }}>{event.label}</Caps>
-          <Caps className="mt-5 opacity-90">Kinshasa, Congo</Caps>
         </div>
       ),
     },
@@ -466,21 +453,14 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
     {
       key: "program",
       tone: "strong",
-      // Photo du lieu en fond, sous la couleur de la célébration
-      background: (
-        <>
-          <img src={venuePhoto} alt="" aria-hidden loading={PDF_MODE ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover grayscale" />
-          <span aria-hidden className="absolute inset-0" style={{ background: theme.band, opacity: 0.7 }} />
-        </>
-      ),
       render: (t) => (
         <>
           <div className="relative">
           <Title style={{ color: t.accent }}>Programme</Title>
           {details.venue && !/à confirmer/i.test(details.venue) && (
             <p className="mt-2 font-body text-[1.1rem] leading-6">
-              {details.venue}
-              {details.address && <span className="block text-[0.95rem] opacity-85">{details.address}</span>}
+              {event.venue}
+              <span className="block text-[0.95rem] opacity-85">Kinshasa, RD Congo</span>
             </p>
           )}
           <ol className="relative mx-auto mt-8 max-w-[300px] text-left">
@@ -516,12 +496,12 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
                 ))}
               </div>
               {(details.note || event.themeNote) && (
-                <p className="mx-auto mt-6 max-w-xs font-body text-base italic leading-7 opacity-90">{details.note || event.themeNote}</p>
+                <p className="mx-auto mt-6 max-w-xs font-body text-base italic leading-7 opacity-90">{event.themeNote}</p>
               )}
             </>
           ) : (
             // Pas de couleur imposée (soirée) : une seule phrase, puis les interdits
-            <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{details.note || event.themeNote}</p>
+            <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{event.themeNote}</p>
           )}
           <DressRestrictions eventKey={eventKey} className="mt-7" />
         </>
@@ -533,9 +513,8 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
           tone: "light" as const,
           render: (t: Tone) => (
             <>
-              <Title style={{ color: t.accent }}>Vos attentions</Title>
-              <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{settings.contribution.title}</p>
-              <p className="mx-auto mt-2 max-w-xs font-body text-base leading-7 opacity-90">{settings.contribution.message}</p>
+              <Title style={{ color: t.accent }}>Cadeaux</Title>
+              <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{JessicaGeldi.cagnotte.message}</p>
             </>
           ),
         }]
@@ -613,9 +592,9 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
             const previous = sections[index - 1];
             // Dans une même zone claire, les sections s'enchaînent sans rupture, juste un peu d'air.
             const continues = previous && previous.tone === section.tone;
-            const spacing = index === 0 ? "pb-14 pt-12" : continues ? "pt-2" : "pt-12";
+            const spacing = index === 0 ? "!p-0" : continues ? "pt-2" : "pt-12";
             const closing = section.key === "closing" ? "!px-5 !pb-5 !pt-4" : "";
-            const cover = index === 0 ? (PDF_MODE ? "flex min-h-[853px] flex-col justify-center" : "flex min-h-[100svh] flex-col justify-center") : "";
+            const cover = "";
             return (
               <Fragment key={section.key}>
               <Panel id={section.key === "confirm" ? "confirmer" : undefined} style={sectionStyle} className={`${spacing} ${closing} ${cover}`} background={section.background}>
