@@ -354,12 +354,15 @@ async function getCurrentUser() {
 export default function Admin() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
+  const [whatsappSelected, setWhatsappSelected] = useState<number[]>([]);
+  const [whatsappBusy, setWhatsappBusy] = useState(false);
   // L'événement géré : chaque événement a ses propres invités, tout l'espace se limite à lui.
   const [currentEvent, setCurrentEvent] = useState<WeddingEventKey | null>(() => {
     const stored = sessionStorage.getItem(EVENT_KEY);
     return stored && stored in weddingEvents ? (stored as WeddingEventKey) : null;
   });
   const ceremonyFilter: "" | WeddingEventKey = currentEvent ?? "";
+  useEffect(() => { setWhatsappSelected([]); }, [currentEvent]);
   const [credentials, setCredentials] = useState({
     username: "",
     password: "",
@@ -791,34 +794,27 @@ export default function Admin() {
   async function copyInvitationLink(guest: GuestRecord) {
     const invitationUrl = getTransitInvitationUrl(guest);
     await navigator.clipboard.writeText(invitationUrl);
-    await apiRequest("POST", `/api/admin/guests/${guest.id}/mark-sent`);
     await queryClient.invalidateQueries({ queryKey: ["/api/admin/guests"] });
     toast({
       title: "Lien copié",
-      description: "Le lien de transit est prêt à être partagé et l'envoi a été enregistré.",
+      description: "Le lien est prêt à être partagé.",
     });
   }
 
-  function shareViaWhatsApp(guest: GuestRecord) {
-    const url = getTransitInvitationUrl(guest);
-    const dateLines = getEventKeys(guest.invitedCeremonyChoice || guest.ceremonyChoice)
-      .map((key) => {
-        const event = weddingEvents[key];
-        return `${event.date} à ${event.time} : ${event.label} (${event.theme}).`;
-      })
-      .join("\n");
-    const linkIntro = "Ouvrez votre invitation personnalisée ici :";
-    const message =
-      `Bonjour ${guest.firstName},\n\n` +
-      `Nous avons la joie de vous inviter au mariage de *Geldy & Jessica*.\n\n` +
-      `${dateLines}\n\n` +
-      `${linkIntro}\n${url}\n\n` +
-      `Avec joie de vous avoir parmi nous.`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
-    apiRequest("POST", `/api/admin/guests/${guest.id}/mark-sent`).then(() => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/guests"] });
-    });
+  async function sendWhatsApp(ids: number[], resend = false) {
+    if (!currentEvent || whatsappBusy || !ids.length) return;
+    if (!window.confirm("Envoyer "+ids.length+" invitation(s) via WhatsApp Business ?")) return;
+    setWhatsappBusy(true);
+    try {
+      const response = await apiRequest("POST", "/api/admin/whatsapp/send", {event:currentEvent,ids,resend});
+      const data = await response.json() as {results:{id:number;ok:boolean;message?:string}[]};
+      const sent = data.results.filter(x=>x.ok).length;
+      toast({title: sent+" invitation(s) envoyée(s)",description:data.results.filter(x=>!x.ok).map(x=>"#"+x.id+": "+x.message).join(" · ") || "Envois acceptés par WhatsApp."});
+      setWhatsappSelected(old=>old.filter(id=>!data.results.some(x=>x.id===id && x.ok)));
+    } catch(error) { toast({title:"Envoi impossible",description:error instanceof Error ? error.message : "Erreur WhatsApp",variant:"destructive"}); }
+    finally { setWhatsappBusy(false); await queryClient.invalidateQueries({queryKey:["/api/admin/guests"]}); }
   }
+  function shareViaWhatsApp(guest: GuestRecord) { void sendWhatsApp([guest.id],guest.invitationStatus==="sent"); }
 
   function shareViaEmail(guest: GuestRecord) {
     const url = getTransitInvitationUrl(guest);
@@ -830,9 +826,7 @@ export default function Admin() {
       `Nous avons la joie de vous inviter au mariage de Geldy & Jessica.\n\n${dateLines}\n\n` +
       `Votre invitation personnalisée vous attend ici :\n${url}\n\nAvec toute notre affection,\nGeldy & Jessica`;
     window.location.href = `mailto:${encodeURIComponent(guest.email || "")}?subject=${encodeURIComponent("Invitation au mariage de Geldy & Jessica")}&body=${encodeURIComponent(body)}`;
-    apiRequest("POST", `/api/admin/guests/${guest.id}/mark-sent`).then(() => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/guests"] });
-    });
+
   }
 
   function startEditingGuest(guest: GuestRecord) {
@@ -1786,6 +1780,11 @@ export default function Admin() {
                     </Button>
                   </div>
                 </div>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <Button variant="outline" disabled={whatsappBusy} onClick={()=>setWhatsappSelected(paginatedGuests.filter(g=>g.phone && g.status!=="declined" && g.invitationStatus!=="sent").map(g=>g.id))}>Sélectionner les invitations à envoyer (page)</Button>
+            <Button disabled={whatsappBusy || !whatsappSelected.length} onClick={()=>void sendWhatsApp(whatsappSelected)}>Envoyer via WhatsApp ({whatsappSelected.length})</Button>
+            <Button variant="ghost" onClick={()=>setWhatsappSelected([])}>Effacer la sélection</Button>
+          </div>
           {/* Liste des invités */}
           {isLoadingGuests ? (
             <div className="flex min-h-[280px] items-center justify-center">
@@ -1804,6 +1803,7 @@ export default function Admin() {
                   } as CSSProperties : undefined}
                   className="admin-guest-card rounded-2xl p-4 md:p-5"
                 >
+                  <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" disabled={whatsappBusy || !guest.phone || guest.status==="declined" || guest.invitationStatus==="sent"} checked={whatsappSelected.includes(guest.id)} onChange={e=>setWhatsappSelected(old=>e.target.checked?[...new Set([...old,guest.id])]:old.filter(id=>id!==guest.id))}/> Sélectionner pour WhatsApp</label>
                   {/* Nom + statut */}
                   <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div className="space-y-1 min-w-0">
@@ -1894,11 +1894,11 @@ export default function Admin() {
                     {guest.status !== "declined" && (
                       <Button
                         type="button" size="sm" variant="outline"
-                        onClick={() => shareViaWhatsApp(guest)}
+                        disabled={whatsappBusy || !guest.phone} onClick={() => shareViaWhatsApp(guest)}
                         className="rounded-full border-black/10 text-[13px] font-medium normal-case tracking-normal text-primary hover:bg-[#f5f5f6] hover:text-primary"
                       >
                         <MessageCircle className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                        WhatsApp
+                        {guest.invitationStatus === "sent" ? "Renvoyer WhatsApp" : "Envoyer WhatsApp"}
                       </Button>
                     )}
                     {guest.status !== "declined" && (
