@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">Geldy et Jessica</title>
+  <desc id="description">Monogramme GJ bordeaux sur fond ivoire</desc>
+  <rect width="512" height="512" rx="64" fill="#f5f2ec" />
+  <rect x="22" y="22" width="468" height="468" rx="48" fill="none" stroke="#6e1420" stroke-width="8" />
+  <text x="256" y="326" fill="#6e1420" font-family="Georgia, 'Times New Roman', serif" font-size="210" font-style="italic" text-anchor="middle">GJ</text>
+</svg>
