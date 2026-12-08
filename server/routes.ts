@@ -568,6 +568,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }));
 
+  const whatsappInFlight = new Set<number>();
+  app.post("/api/admin/whatsapp/send", requireAuth, asyncRoute(async (req, res) => {
+    const input = z.object({ event: z.enum(["customary","civil","evening"]), ids: z.array(z.number().int().positive()).min(1).max(100), resend: z.boolean().default(false) }).safeParse(req.body);
+    if (!input.success) return res.status(400).json({message:"Sélection invalide"});
+    const token = process.env.WHATSAPP_ACCESS_TOKEN;
+    const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    const template = process.env.WHATSAPP_INVITATION_TEMPLATE;
+    if (!token || !phoneId || !template) return res.status(503).json({message:"WhatsApp Business non configuré"});
+    const results: {id:number; ok:boolean; message?:string}[] = [];
+    for (const id of Array.from(new Set(input.data.ids))) {
+      if (whatsappInFlight.has(id)) { results.push({id,ok:false,message:"Envoi en cours"}); continue; }
+      whatsappInFlight.add(id);
+      try {
+        const guest = await storage.getRsvp(id);
+        if (!guest || getGuestEvent(guest) !== input.data.event) throw new Error("Invité hors événement");
+        if (guest.invitationSentAt && !input.data.resend) throw new Error("Invitation déjà envoyée");
+        const phone = (guest.phone || "").replace(/[\\s().-]/g,"").replace(/^00/,"+");
+        if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) throw new Error("Numéro international requis (+...)");
+        const response = await fetch("https://graph.facebook.com/" + (process.env.WHATSAPP_GRAPH_VERSION || "v23.0") + "/" + encodeURIComponent(phoneId) + "/messages", {
+          method:"POST", headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+          body:JSON.stringify({messaging_product:"whatsapp",to:phone.slice(1),type:"template",template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE || "fr"},components:[{type:"body",parameters:[guest.firstName,weddingEvents[input.data.event].label,buildInvitationLink(req,guest.token)].map(text=>({type:"text",text}))}]}}),
+          signal:AbortSignal.timeout(20000)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.messages?.[0]?.id) throw new Error("WhatsApp a refusé l’envoi ("+response.status+")");
+        await storage.markInvitationSent(id);
+        results.push({id,ok:true});
+      } catch(error) { results.push({id,ok:false,message:error instanceof Error ? error.message : "Échec"}); }
+      finally { whatsappInFlight.delete(id); }
+    }
+    return res.json({results});
+  }));
+
   app.post("/api/admin/guests/:id/mark-sent", requireAuth, asyncRoute(async (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const guest = await storage.markInvitationSent(id);
