@@ -5,6 +5,9 @@ export const eventChoices = ["customary", "civil", "evening"] as const;
 export type EventChoice = (typeof eventChoices)[number];
 export type WeddingEventKey = EventChoice;
 
+// Plan de table : 10 personnes par table
+export const SEATS_PER_TABLE = 10;
+
 export const weddingEvents: Record<WeddingEventKey, {
   key: WeddingEventKey;
   slug: string;
@@ -42,7 +45,7 @@ export const weddingEvents: Record<WeddingEventKey, {
     address: "4, avenue Batetela, Gombe, Kinshasa",
     theme: "Tenue en pagne",
     themeNote: "Mauve : famille Kalemba. Bleu : famille Kasenga.",
-    capacity: 400,
+    capacity: 300,
     palette: ["#76268C", "#1639AD"],
     colorNames: ["Mauve (famille Kalemba)", "Bleu (famille Kasenga)"],
     accent: "#18204c",
@@ -61,7 +64,7 @@ export const weddingEvents: Record<WeddingEventKey, {
     address: "10, avenue Wagenia, Gombe, Kinshasa",
     theme: "Pastel",
     themeNote: "Tenue dans des tons pastel ou clairs. Le blanc est réservé aux mariés.",
-    capacity: 200,
+    capacity: 150,
     palette: ["#F8D7DA", "#CDE7F0", "#DCC6E8", "#FFF4C7"],
     colorNames: ["Rose", "Bleu ciel", "Lilas", "Crème"],
     accent: "#58715b",
@@ -80,7 +83,7 @@ export const weddingEvents: Record<WeddingEventKey, {
     address: "119, boulevard Colonel Tshatshi, Gombe, Kinshasa",
     theme: "Tenue de gala",
     themeNote: "Toutes les couleurs sont les bienvenues, à l’exception du blanc, réservé aux mariés.",
-    capacity: 200,
+    capacity: 500,
     palette: [],
     colorNames: [],
     accent: "#630213",

@@ -620,7 +620,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/admin/guests/:id/mark-sent", requireAuth, asyncRoute(async (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
-    const guest = await storage.markInvitationSent(id);
+    // Case « Envoyée » de l'admin : cochée = envoyée maintenant, décochée = pas encore envoyée
+    const guest = await storage.markInvitationSent(id, req.body?.sent !== false);
 
     return res.json({
       ...guest,

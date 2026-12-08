@@ -25,7 +25,7 @@ export interface IStorage {
   getAllRsvps(): Promise<RsvpResponse[]>;
   updateGuest(id: number, guest: UpdateGuestInput, expectedRevision?: number): Promise<RsvpResponse>;
   regenerateGuestToken(id: number, token: string): Promise<RsvpResponse>;
-  markInvitationSent(id: number): Promise<RsvpResponse>;
+  markInvitationSent(id: number, sent?: boolean): Promise<RsvpResponse>;
   deleteGuest(id: number): Promise<void>;
   checkInGuest(id: number): Promise<RsvpResponse>;
   uncheckInGuest(id: number): Promise<RsvpResponse>;
@@ -106,11 +106,11 @@ export class DatabaseStorage implements IStorage {
     return rsvp;
   }
 
-  async markInvitationSent(id: number): Promise<RsvpResponse> {
+  async markInvitationSent(id: number, sent = true): Promise<RsvpResponse> {
     const [rsvp] = await db
       .update(rsvpResponses)
       .set({
-        invitationSentAt: new Date(),
+        invitationSentAt: sent ? new Date() : null,
         revision: sql`${rsvpResponses.revision} + 1`,
         updatedAt: new Date(),
       })

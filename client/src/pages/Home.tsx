@@ -260,13 +260,13 @@ export default function EventHome({ eventKey }: { eventKey: WeddingEventKey }) {
                   <SmallCaps className="text-tbandink/85">{event.theme}</SmallCaps>
                   {eventKey === "customary" ? (
                     // Les pagnes des deux familles, comme sur l'invitation
-                    <div className="mt-5 flex justify-center gap-8">
+                    <div className="mx-auto mt-5 grid max-w-xs grid-cols-2 gap-4">
                       {[
                         { src: pagneKalemba, label: "Famille de Jessica", family: "Kalemba", color: "mauve" },
                         { src: pagneKasenga, label: "Famille de Geldy", family: "Kasenga", color: "bleu" },
                       ].map((item) => (
                         <figure key={item.family} className="m-0 flex flex-col items-center gap-2">
-                          <img src={item.src} alt={`Pagne ${item.color} de la famille ${item.family}`} width={240} height={240} loading="lazy" decoding="async" className="h-20 w-20 rounded-full object-cover" />
+                          <img src={item.src} alt={`Pagne ${item.color} de la famille ${item.family}`} width={400} height={400} loading="lazy" decoding="async" className="aspect-square w-full rounded-md object-cover" />
                           <figcaption className="font-body text-base text-tbandink/85">{item.label}</figcaption>
                         </figure>
                       ))}

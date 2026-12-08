@@ -497,20 +497,20 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
             <>
               <p className="mt-3 font-slab font-light text-xl">Tenue en pagne</p>
               {/* Les pagnes des deux familles : mauve (Kalemba) et bleu (Kasenga) */}
-              <div className="mt-6 flex justify-center gap-10">
+              <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-4">
                 {[
                   { src: pagneKalemba, label: "Famille de Jessica", family: "Kalemba", color: "mauve" },
                   { src: pagneKasenga, label: "Famille de Geldy", family: "Kasenga", color: "bleu" },
                 ].map((item) => (
-                  <figure key={item.family} className="m-0 flex flex-col items-center gap-2">
+                  <figure key={item.family} className="m-0 flex flex-col items-center gap-3">
                     <img
                       src={item.src}
                       alt={`Pagne ${item.color} de la famille ${item.family}`}
-                      width={240}
-                      height={240}
+                      width={400}
+                      height={400}
                       loading={PDF_MODE ? "eager" : "lazy"}
                       decoding="async"
-                      className="h-24 w-24 rounded-full object-cover ring-1 ring-black/10"
+                      className="aspect-square w-full rounded-md object-cover"
                     />
                     <figcaption>
                       <span className="block font-slab font-light text-base">{item.label}</span>
@@ -597,14 +597,14 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
   }, []);
 
   return (
-    <main className={`min-h-dvh overflow-x-hidden bg-[#2b2522] sm:px-5 sm:py-10 print:min-h-0 print:bg-transparent print:p-0 ${PDF_MODE ? "invitation-print" : ""}`}>
+    <main style={{ "--page-bg": pageThemes[eventKey].bandDeep } as CSSProperties} className={`min-h-dvh overflow-x-hidden bg-[var(--page-bg)] sm:px-5 sm:py-10 print:min-h-0 print:bg-transparent print:p-0 ${PDF_MODE ? "invitation-print" : ""}`}>
       <div className="mx-auto w-full max-w-[480px]">
         {PDF_MODE && (
-          <div className="sticky top-0 z-20 mx-auto mb-4 flex items-center justify-between gap-3 bg-[#2b2522] px-5 py-3 font-slab text-[12px] text-white/85 print:hidden sm:px-0">
+          <div className="sticky top-0 z-20 mx-auto mb-4 flex items-center justify-between gap-3 bg-[var(--page-bg)] px-5 py-3 font-slab text-[12px] text-white/85 print:hidden sm:px-0">
             <span aria-live="polite">
               {pdfState === "working" ? "Préparation du PDF…" : pdfState === "error" ? "Le PDF n'a pas pu être préparé." : "Choisissez « Enregistrer au format PDF » dans la fenêtre d'impression."}
             </span>
-            <button type="button" disabled={pdfState === "working"} onClick={() => void exportPdf()} className="h-9 rounded-full bg-white px-4 text-[12px] font-medium text-[#2b2522] disabled:opacity-50">
+            <button type="button" disabled={pdfState === "working"} onClick={() => void exportPdf()} className="h-9 rounded-full bg-white px-4 text-[12px] font-medium text-black disabled:opacity-50">
               Enregistrer en PDF
             </button>
           </div>

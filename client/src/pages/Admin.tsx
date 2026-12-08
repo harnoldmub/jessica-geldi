@@ -26,6 +26,7 @@ import {
   DatabaseBackup,
   LayoutGrid,
   Mail,
+  X,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -33,7 +34,7 @@ import {
   type RsvpResponse,
   type SafeUser,
 } from "@shared/schema";
-import { beverageCategories, getEventKeys, getGuestEvent, weddingEvents, type WeddingEventKey } from "@shared/JessicaGeldi";
+import { SEATS_PER_TABLE, beverageCategories, getEventKeys, getGuestEvent, weddingEvents, type WeddingEventKey } from "@shared/JessicaGeldi";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { pageThemes } from "@/lib/eventThemes";
 import { useToast } from "@/hooks/use-toast";
@@ -355,6 +356,10 @@ export default function Admin() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [whatsappSelected, setWhatsappSelected] = useState<number[]>([]);
+  // Ajout d'un invité : un, deux ou les trois événements cochés (une invitation par événement)
+  const [newGuestEvents, setNewGuestEvents] = useState<WeddingEventKey[]>([]);
+  // Lien copié : le bouton devient « Ouvrir le lien » pour cet invité
+  const [copiedGuestId, setCopiedGuestId] = useState<number | null>(null);
   const [whatsappBusy, setWhatsappBusy] = useState(false);
   // L'événement géré : chaque événement a ses propres invités, tout l'espace se limite à lui.
   const [currentEvent, setCurrentEvent] = useState<WeddingEventKey | null>(() => {
@@ -480,7 +485,9 @@ export default function Admin() {
   const tablesStorageKey = `${TABLES_STORAGE_KEY}-${currentEvent ?? "none"}`;
   const [manualTableCounts, setManualTableCounts] = useState<Record<string, number>>({});
   const storedTableCount = Number(localStorage.getItem(tablesStorageKey));
-  const manualTableCount = manualTableCounts[tablesStorageKey] ?? (Number.isFinite(storedTableCount) && storedTableCount > 0 ? storedTableCount : DEFAULT_TABLE_COUNT);
+  // Par défaut : assez de tables de 10 pour la capacité de l'événement (300 → 30, 150 → 15, 500 → 50)
+  const capacityTables = currentEvent ? Math.ceil(weddingEvents[currentEvent].capacity / SEATS_PER_TABLE) : DEFAULT_TABLE_COUNT;
+  const manualTableCount = Math.max(capacityTables, manualTableCounts[tablesStorageKey] ?? (Number.isFinite(storedTableCount) && storedTableCount > 0 ? storedTableCount : 0));
 
   const usedTableMax = useMemo(
     () => guests.reduce((max, g) => Math.max(max, g.tableNumber ?? 0), 0),
@@ -488,16 +495,46 @@ export default function Admin() {
   );
   const tableCount = Math.min(200, Math.max(manualTableCount, usedTableMax));
 
+  // Places occupées par table, en personnes : confirmés = personnes annoncées, en attente = places réservées
+  const seatsOf = (g: GuestRecord) => (g.status === "declined" ? 0 : g.status === "confirmed" ? g.guestCount : g.invitedCount || g.guestCount);
+  const tableSeats = useMemo(() => {
+    const seats = new Map<number, number>();
+    for (const g of guests) if (g.tableNumber) seats.set(g.tableNumber, (seats.get(g.tableNumber) ?? 0) + seatsOf(g));
+    return seats;
+  }, [guests]);
+
   const tableOptions = useMemo(
     () => [
       { value: "", label: "Aucune table" },
-      ...Array.from({ length: tableCount }, (_, i) => ({
-        value: String(i + 1),
-        label: `Table ${i + 1}`,
-      })),
+      ...Array.from({ length: tableCount }, (_, i) => {
+        const taken = tableSeats.get(i + 1) ?? 0;
+        return {
+          value: String(i + 1),
+          label: taken >= SEATS_PER_TABLE ? `Table ${i + 1}, complète` : `Table ${i + 1}, ${SEATS_PER_TABLE - taken} place${SEATS_PER_TABLE - taken > 1 ? "s" : ""}`,
+        };
+      }),
     ],
-    [tableCount],
+    [tableCount, tableSeats],
   );
+
+  // Placement : refusé si le groupe ne tient pas dans les places restantes de la table
+  function assignTable(guest: GuestRecord, tableNumber: number | null) {
+    if (tableNumber && tableNumber !== guest.tableNumber) {
+      const free = SEATS_PER_TABLE - (tableSeats.get(tableNumber) ?? 0);
+      const needed = seatsOf(guest);
+      if (needed > free) {
+        toast({
+          title: `Table ${tableNumber} trop petite`,
+          description: free > 0
+            ? `Il reste ${free} place${free > 1 ? "s" : ""} et ${guest.firstName} occupe ${needed} places.`
+            : `Les ${SEATS_PER_TABLE} places sont déjà prises.`,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+    updateTableMutation.mutate({ id: guest.id, tableNumber });
+  }
 
   function addTable() {
     const next = Math.min(200, tableCount + 1);
@@ -556,13 +593,22 @@ export default function Admin() {
         ? `/api/admin/guests/${editingGuestId}`
         : "/api/admin/guests";
       const method = editingGuestId ? "PATCH" : "POST";
+      if (!editingGuestId) {
+        const events = newGuestEvents.length ? newGuestEvents : [getGuestEvent(guestForm) ?? "civil"];
+        let created: GuestRecord | null = null;
+        for (const event of events) {
+          const response = await apiRequest("POST", endpoint, { ...guestForm, ceremonyChoice: event, invitedCeremonyChoice: event });
+          created = (await response.json()) as GuestRecord;
+        }
+        return created as GuestRecord;
+      }
       const response = await apiRequest(method, endpoint, guestForm);
       return (await response.json()) as GuestRecord;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/guests"] });
       toast({
-        title: editingGuestId ? "Invité mis à jour" : "Invité ajouté",
+        title: editingGuestId ? "Invité mis à jour" : newGuestEvents.length > 1 ? `Invité ajouté à ${newGuestEvents.length} événements` : "Invité ajouté",
         description: editingGuestId
           ? "Les informations et le lien restent à jour."
           : "Le lien d'invitation personnalisé est prêt à être partagé.",
@@ -578,6 +624,14 @@ export default function Admin() {
         variant: "destructive",
       });
     },
+  });
+
+  const markSentMutation = useMutation({
+    mutationFn: async ({ id, sent }: { id: number; sent: boolean }) => {
+      await apiRequest("POST", `/api/admin/guests/${id}/mark-sent`, { sent });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/admin/guests"] }),
+    onError: () => toast({ title: "Modification impossible", description: "Réessayez dans un instant.", variant: "destructive" }),
   });
 
   const deleteGuestMutation = useMutation({
@@ -794,6 +848,7 @@ export default function Admin() {
   async function copyInvitationLink(guest: GuestRecord) {
     const invitationUrl = getTransitInvitationUrl(guest);
     await navigator.clipboard.writeText(invitationUrl);
+    setCopiedGuestId(guest.id);
     await queryClient.invalidateQueries({ queryKey: ["/api/admin/guests"] });
     toast({
       title: "Lien copié",
@@ -801,20 +856,31 @@ export default function Admin() {
     });
   }
 
-  async function sendWhatsApp(ids: number[], resend = false) {
+  function sendWhatsApp(ids: number[], resend = false) {
     if (!currentEvent || whatsappBusy || !ids.length) return;
-    if (!window.confirm("Envoyer "+ids.length+" invitation(s) via WhatsApp Business ?")) return;
+    const count = ids.length;
+    setConfirmRequest({
+      title: count > 1 ? `Envoyer ${count} invitations sur WhatsApp ?` : resend ? "Renvoyer l'invitation sur WhatsApp ?" : "Envoyer l'invitation sur WhatsApp ?",
+      description: count > 1
+        ? "Chaque invité recevra son lien personnel depuis le compte WhatsApp Business du mariage."
+        : "L'invité recevra son lien personnel depuis le compte WhatsApp Business du mariage.",
+      confirmLabel: "Envoyer",
+      onConfirm: () => void deliverWhatsApp(ids, resend),
+    });
+  }
+
+  async function deliverWhatsApp(ids: number[], resend: boolean) {
     setWhatsappBusy(true);
     try {
       const response = await apiRequest("POST", "/api/admin/whatsapp/send", {event:currentEvent,ids,resend});
       const data = await response.json() as {results:{id:number;ok:boolean;message?:string}[]};
       const sent = data.results.filter(x=>x.ok).length;
-      toast({title: sent+" invitation(s) envoyée(s)",description:data.results.filter(x=>!x.ok).map(x=>"#"+x.id+": "+x.message).join(" · ") || "Envois acceptés par WhatsApp."});
+      toast({title: sent+" invitation(s) envoyée(s)",description:data.results.filter(x=>!x.ok).map(x=>"#"+x.id+" : "+x.message).join(", ") || "Envois acceptés par WhatsApp."});
       setWhatsappSelected(old=>old.filter(id=>!data.results.some(x=>x.id===id && x.ok)));
     } catch(error) { toast({title:"Envoi impossible",description:error instanceof Error ? error.message : "Erreur WhatsApp",variant:"destructive"}); }
     finally { setWhatsappBusy(false); await queryClient.invalidateQueries({queryKey:["/api/admin/guests"]}); }
   }
-  function shareViaWhatsApp(guest: GuestRecord) { void sendWhatsApp([guest.id],guest.invitationStatus==="sent"); }
+  function shareViaWhatsApp(guest: GuestRecord) { sendWhatsApp([guest.id], guest.invitationStatus === "sent"); }
 
   function shareViaEmail(guest: GuestRecord) {
     const url = getTransitInvitationUrl(guest);
@@ -1254,6 +1320,7 @@ export default function Admin() {
                   type="button"
                   onClick={() => {
                     setGuestForm(ceremonyFilter ? { ...emptyGuestForm, ceremonyChoice: ceremonyFilter, invitedCeremonyChoice: ceremonyFilter, party: isParty(partyFilter) ? partyFilter : "jessica" } : emptyGuestForm);
+                    setNewGuestEvents(ceremonyFilter ? [ceremonyFilter as WeddingEventKey] : []);
                     setEditingGuestId(null);
                     setIsFormOpen(true);
                   }}
@@ -1452,6 +1519,7 @@ export default function Admin() {
                   </div>
                 </div>
 
+                {editingGuestId ? (
                 <div className="space-y-2">
                   <label className="text-[11px] uppercase tracking-[0.06em] text-foreground/60">Événement</label>
                   <PrettySelect
@@ -1464,6 +1532,36 @@ export default function Admin() {
                     <p className="text-xs text-amber-700">L'invité quittera cette liste et rejoindra celle du {weddingEvents[getGuestEvent(guestForm) ?? currentEvent].label.toLowerCase()}.</p>
                   )}
                 </div>
+                ) : (
+                  <fieldset className="space-y-2">
+                    <legend className="text-[11px] uppercase tracking-[0.06em] text-foreground/60">Événements</legend>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {(Object.keys(weddingEvents) as WeddingEventKey[]).map((key) => {
+                        const checked = newGuestEvents.includes(key);
+                        return (
+                          <label
+                            key={key}
+                            className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-[13px] transition-colors ${checked ? "bg-white shadow-[inset_0_0_0_1.5px_var(--ev)]" : "bg-[#f3f3f4] hover:bg-[#ebebec]"}`}
+                            style={{ "--ev": EVENT_ACCENTS[key] } as CSSProperties}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => setNewGuestEvents((list) => (e.target.checked ? [...list, key] : list.filter((k) => k !== key)))}
+                              className="h-4 w-4"
+                              style={{ accentColor: EVENT_ACCENTS[key] }}
+                            />
+                            <span>
+                              <span className="block font-semibold" style={{ color: checked ? EVENT_ACCENTS[key] : undefined }}>{weddingEvents[key].shortLabel}</span>
+                              <span className="block text-[12px] text-foreground/50">{weddingEvents[key].date.replace(" 2027", "")}</span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {!newGuestEvents.length && <p className="text-xs text-foreground/50">Cochez au moins un événement.</p>}
+                  </fieldset>
+                )}
 
                 <div className="space-y-2">
                   <label className="text-[11px] uppercase tracking-[0.06em] text-foreground/60">Boisson souhaitée</label>
@@ -1512,7 +1610,7 @@ export default function Admin() {
               <DialogFooter className="shrink-0">
                 <Button
                   type="submit"
-                  disabled={saveGuestMutation.isPending}
+                  disabled={saveGuestMutation.isPending || (!editingGuestId && !newGuestEvents.length)}
                   className="rounded-full bg-primary px-7 py-6 text-[13px] font-medium normal-case tracking-normal text-primary-foreground hover:bg-foreground"
                 >
                   {saveGuestMutation.isPending
@@ -1782,7 +1880,7 @@ export default function Admin() {
                 </div>
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <Button variant="outline" disabled={whatsappBusy} onClick={()=>setWhatsappSelected(paginatedGuests.filter(g=>g.phone && g.status!=="declined" && g.invitationStatus!=="sent").map(g=>g.id))}>Sélectionner les invitations à envoyer (page)</Button>
-            <Button disabled={whatsappBusy || !whatsappSelected.length} onClick={()=>void sendWhatsApp(whatsappSelected)}>Envoyer via WhatsApp ({whatsappSelected.length})</Button>
+            <Button disabled={whatsappBusy || !whatsappSelected.length} onClick={()=>sendWhatsApp(whatsappSelected)}>Envoyer via WhatsApp ({whatsappSelected.length})</Button>
             <Button variant="ghost" onClick={()=>setWhatsappSelected([])}>Effacer la sélection</Button>
           </div>
           {/* Liste des invités */}
@@ -1791,169 +1889,137 @@ export default function Admin() {
               <Loader2 className="h-8 w-8 animate-spin text-primary" strokeWidth={1.5} />
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              {paginatedGuests.map((guest) => (
-                <article
-                  key={guest.id}
-                  style={isParty(guest.party) ? {
-                    "--guest-party-accent": EVENT_ACCENTS[currentEvent],
-                    "--guest-party-soft": partyVisuals[guest.party].soft,
-                    "--guest-party-deep": partyVisuals[guest.party].deep,
-                    "--guest-party-border": partyVisuals[guest.party].border,
-                  } as CSSProperties : undefined}
-                  className="admin-guest-card rounded-2xl p-4 md:p-5"
-                >
-                  <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" disabled={whatsappBusy || !guest.phone || guest.status==="declined" || guest.invitationStatus==="sent"} checked={whatsappSelected.includes(guest.id)} onChange={e=>setWhatsappSelected(old=>e.target.checked?Array.from(new Set([...old,guest.id])):old.filter(id=>id!==guest.id))}/> Sélectionner pour WhatsApp</label>
-                  {/* Nom + statut */}
-                  <div className="flex items-start justify-between gap-3 flex-wrap">
-                    <div className="space-y-1 min-w-0">
-                      <p className="font-serif text-xl text-foreground leading-tight">
-                        {guest.firstName} {guest.lastName}
-                      </p>
-                      <p className="text-sm text-foreground/55 truncate">
-                        {guest.email || "—"} · {guest.phone || "—"}
-                      </p>
-                      <a
-                        href={getTransitInvitationUrl(guest)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block max-w-full truncate text-[13px] text-admin underline-offset-4 hover:underline"
-                      >
-                        {getTransitInvitationUrl(guest)}
-                      </a>
-                      <p className="text-[12px] text-foreground/45">
-                        {guest.tableNumber ? `Table ${guest.tableNumber} · ` : ""}
-                        {guest.createdAt
-                          ? format(new Date(guest.createdAt), "d MMM yyyy", { locale: fr })
-                          : "—"}
-                      </p>
+            <div className="flex flex-col">
+              {paginatedGuests.map((guest) => {
+                const selectable = Boolean(guest.phone) && guest.status !== "declined" && guest.invitationStatus !== "sent";
+                const sent = guest.invitationStatus === "sent";
+                const initials = `${guest.firstName.trim()[0] ?? ""}${guest.lastName.trim()[0] ?? ""}`.toUpperCase();
+                const statusLabel = guest.status === "confirmed" ? "Confirmé" : guest.status === "declined" ? "Absent(e)" : "En attente";
+                const statusColor = guest.status === "confirmed" ? "rgb(var(--admin-accent))" : guest.status === "declined" ? "#b42318" : "rgb(0 0 0 / 0.45)";
+                const shortDate = (value: string | Date | null | undefined) => (value ? format(new Date(value), "d MMM", { locale: fr }) : null);
+                return (
+                  <article
+                    key={guest.id}
+                    className="admin-guest-row grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-4 border-b border-black/[0.06] py-5 last:border-b-0 lg:grid-cols-[auto_minmax(170px,1.2fr)_minmax(320px,1.4fr)_minmax(110px,0.7fr)_minmax(150px,0.8fr)_auto]"
+                  >
+                    {/* Sélection pour l'envoi groupé + initiales */}
+                    <div className="flex items-center gap-3 self-start lg:self-center">
+                      <input
+                        type="checkbox"
+                        aria-label={`Sélectionner ${guest.firstName} ${guest.lastName} pour l'envoi WhatsApp`}
+                        disabled={whatsappBusy || !selectable}
+                        checked={whatsappSelected.includes(guest.id)}
+                        onChange={(e) => setWhatsappSelected((old) => (e.target.checked ? Array.from(new Set([...old, guest.id])) : old.filter((id) => id !== guest.id)))}
+                        className="h-4 w-4 accent-[rgb(var(--admin-accent))] disabled:opacity-25"
+                      />
+                      <span aria-hidden className="grid h-12 w-12 place-items-center rounded-full text-[14px] font-medium" style={{ background: "rgb(var(--admin-accent) / 0.08)", color: "rgb(var(--admin-accent))" }}>
+                        {initials}
+                      </span>
                     </div>
-                    <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <Badge
-                        variant="outline"
-                        className={`rounded-full border-0 px-3 py-1 text-[12px] font-medium normal-case tracking-normal ${
-                          guest.status === "confirmed"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : guest.status === "declined"
-                              ? "bg-rose-50 text-rose-700"
-                              : "bg-amber-50 text-amber-700"
-                        }`}
-                      >
-                        {guest.status === "confirmed"
-                          ? "Confirmé"
-                          : guest.status === "declined"
-                            ? "Absent(e)"
-                            : "En attente"}
-                      </Badge>
-                      {guest.checkedInAt && (
-                        <Badge
-                          variant="outline"
-                          className="rounded-full border-0 bg-primary/5 px-3 py-0.5 text-[12px] font-medium normal-case tracking-normal text-primary"
-                        >
-                          Check-in ✓
-                        </Badge>
+
+                    {/* Nom, liste, téléphone */}
+                    <div className="min-w-0">
+                      <p className="truncate text-[16px] font-semibold text-foreground">{guest.firstName} {guest.lastName}</p>
+                      <p className="mt-0.5 truncate text-[13px] text-foreground/55">
+                        {isParty(guest.party) ? `Invité de ${guest.party === "jessica" ? "Jessica" : "Geldy"}` : "Liste à choisir"}
+                      </p>
+                      {guest.phone && <p className="truncate text-[13px] tabular-nums text-foreground/55">{guest.phone}</p>}
+                    </div>
+
+                    {/* Réponse (en haut à droite sur mobile) */}
+                    <div className="text-right lg:order-4 lg:text-left">
+                      <p className="text-[14px] font-semibold" style={{ color: statusColor }}>{statusLabel}</p>
+                      <p className="text-[12px] text-foreground/45">
+                        {guest.checkedInAt ? `Arrivé(e) à ${format(new Date(guest.checkedInAt), "HH'h'mm", { locale: fr })}` : guest.status !== "pending" && shortDate(guest.respondedAt) ? `le ${shortDate(guest.respondedAt)}` : ""}
+                      </p>
+                      {guest.status === "confirmed" && guest.beverageChoice && (
+                        <p className="mt-0.5 truncate text-[12px] text-foreground/55">{guest.beverageChoice.replace(/^Autre: /, "")}</p>
                       )}
                     </div>
-                  </div>
 
-                  {/* Statut invitation + lien copiable */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/[0.05] pt-3">
-                    <Badge variant="outline" className="rounded-full border-0 bg-[#f1f1f2] px-2.5 py-1 text-[12px] font-medium normal-case tracking-normal text-foreground/70">
-                      {guest.invitationStatus === "sent" ? "Envoyée" : "Pas encore envoyée"}
-                    </Badge>
-                    {guest.beverageChoice && (
-                      <Badge variant="outline" className="rounded-full border-0 bg-[#f1f1f2] px-2.5 py-1 text-[12px] font-medium normal-case tracking-normal text-foreground/70">
-                        {guest.beverageChoice.replace(/^Autre: /, "")}
-                      </Badge>
-                    )}
-                    {guest.invitationSentAt && (
-                      <span className="text-[12px] text-foreground/40">
-                        Envoyée le {format(new Date(guest.invitationSentAt), "d MMM à HH:mm", { locale: fr })}
-                      </span>
-                    )}
-                  </div>
+                    {/* Invitation : lien, envoi, WhatsApp */}
+                    <div className="col-span-3 flex flex-wrap items-center gap-x-5 gap-y-3 lg:order-3 lg:col-span-1 lg:flex-nowrap">
+                      {copiedGuestId === guest.id ? (
+                        <a href={getTransitInvitationUrl(guest)} target="_blank" rel="noreferrer" className="text-[13px] font-medium text-admin underline underline-offset-4">
+                          Ouvrir le lien
+                        </a>
+                      ) : (
+                        <button type="button" onClick={() => void copyInvitationLink(guest)} className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-foreground/75 hover:text-admin">
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.6} /> Copier le lien
+                        </button>
+                      )}
+                      <label className="inline-flex min-h-10 cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={sent}
+                          disabled={markSentMutation.isPending}
+                          onChange={(e) => markSentMutation.mutate({ id: guest.id, sent: e.target.checked })}
+                          className="h-5 w-5 accent-[rgb(var(--admin-accent))]"
+                        />
+                        <span className="leading-tight">
+                          <span className={`block text-[13px] font-semibold ${sent ? "text-admin" : "text-foreground/55"}`}>{sent ? "Envoyée" : "À envoyer"}</span>
+                          {sent && shortDate(guest.invitationSentAt) && <span className="block text-[12px] text-foreground/45">le {shortDate(guest.invitationSentAt)}</span>}
+                        </span>
+                      </label>
+                      {guest.status !== "declined" && (
+                        <button
+                          type="button"
+                          disabled={whatsappBusy || !guest.phone}
+                          onClick={() => shareViaWhatsApp(guest)}
+                          aria-label={sent ? "Renvoyer sur WhatsApp" : "Envoyer sur WhatsApp"}
+                          title={!guest.phone ? "Ajoutez un téléphone pour envoyer sur WhatsApp" : sent ? "Renvoyer sur WhatsApp" : "Envoyer sur WhatsApp"}
+                          className="grid h-11 w-11 place-items-center rounded-xl bg-[#f3f3f4] text-[#1f8f4e] transition-colors hover:bg-[#ebebec] disabled:opacity-30"
+                        >
+                          <MessageCircle className="h-5 w-5" strokeWidth={1.7} />
+                        </button>
+                      )}
+                    </div>
 
+                    {/* Table */}
+                    <div className="col-span-2 lg:order-5 lg:col-span-1">
+                      <PrettySelect
+                        value={(guest as any).tableNumber ?? ""}
+                        onChange={(value) => assignTable(guest, value ? Number(value) : null)}
+                        options={tableOptions}
+                        placeholder="Table"
+                        compact
+                        className="w-full min-w-[140px]"
+                        buttonClassName="h-10 rounded-full border-black/10 bg-white text-[13px] font-medium normal-case tracking-normal text-foreground shadow-none"
+                      />
+                    </div>
 
-                  {/* Actions */}
-                  <div className="mt-3 pt-3 border-t border-black/[0.05] flex flex-wrap items-center gap-2">
-                    <PrettySelect
-                      value={(guest as any).tableNumber ?? ""}
-                      onChange={(value) =>
-                        updateTableMutation.mutate({
-                          id: guest.id,
-                          tableNumber: value ? Number(value) : null,
-                        })
-                      }
-                      options={tableOptions}
-                      placeholder="Table"
-                      compact
-                      className="min-w-[138px]"
-                      buttonClassName="h-9 rounded-full border-black/10 bg-white text-[13px] font-medium normal-case tracking-normal text-foreground shadow-none"
-                    />
-
-                    {guest.status !== "declined" && (
-                      <Button
-                        type="button" size="sm" variant="outline"
-                        disabled={whatsappBusy || !guest.phone} onClick={() => shareViaWhatsApp(guest)}
-                        className="rounded-full border-black/10 text-[13px] font-medium normal-case tracking-normal text-primary hover:bg-[#f5f5f6] hover:text-primary"
+                    {/* Actions */}
+                    <div className="flex items-center justify-end gap-1 lg:order-6">
+                      {guest.email && guest.status !== "declined" && (
+                        <button type="button" onClick={() => shareViaEmail(guest)} aria-label="Envoyer par e-mail" title="Envoyer par e-mail" className="grid h-10 w-10 place-items-center rounded-full text-foreground/55 hover:bg-[#f3f3f4] hover:text-foreground">
+                          <Mail className="h-4 w-4" strokeWidth={1.6} />
+                        </button>
+                      )}
+                      <button type="button" onClick={() => window.open(`${getEventInvitationUrl(guest)}?pdf=1`, "_blank")} aria-label="Télécharger l'invitation en PDF" title="Invitation en PDF" className="grid h-10 w-10 place-items-center rounded-full text-foreground/55 hover:bg-[#f3f3f4] hover:text-foreground">
+                        <Download className="h-4 w-4" strokeWidth={1.6} />
+                      </button>
+                      <button type="button" onClick={() => startEditingGuest(guest)} className="min-h-10 rounded-full px-3 text-[13px] font-medium text-foreground/70 hover:bg-[#f3f3f4] hover:text-foreground">
+                        Modifier
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Supprimer ${guest.firstName} ${guest.lastName}`}
+                        title="Supprimer"
+                        onClick={() => setConfirmRequest({
+                          title: `Supprimer ${guest.firstName} ${guest.lastName} ?`,
+                          description: "L'invité sera retiré définitivement de la liste et son lien d'invitation ne fonctionnera plus.",
+                          confirmLabel: "Supprimer",
+                          danger: true,
+                          onConfirm: () => deleteGuestMutation.mutate(guest.id),
+                        })}
+                        className="grid h-10 w-10 place-items-center rounded-full text-rose-700/70 hover:bg-rose-50 hover:text-rose-700"
                       >
-                        <MessageCircle className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                        {guest.invitationStatus === "sent" ? "Renvoyer WhatsApp" : "Envoyer WhatsApp"}
-                      </Button>
-                    )}
-                    {guest.status !== "declined" && (
-                      <Button
-                        type="button" size="sm" variant="outline"
-                        onClick={() => shareViaEmail(guest)}
-                        className="rounded-full border-black/10 text-[13px] font-medium normal-case tracking-normal text-primary"
-                      >
-                        <Mail className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                        E-mail
-                      </Button>
-                    )}
-                    {guest.status !== "declined" && (
-                      <Button
-                        type="button" size="sm" variant="outline"
-                        onClick={() => copyInvitationLink(guest)}
-                        className="rounded-full border-black/10 text-[13px] font-medium normal-case tracking-normal text-primary"
-                      >
-                        <Copy className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                        Copier
-                      </Button>
-                    )}
-                    <Button
-                      type="button" size="sm" variant="outline"
-                      onClick={() => window.open(`${getEventInvitationUrl(guest)}?pdf=1`, "_blank")}
-                      className="rounded-full border-black/10 text-[13px] font-medium normal-case tracking-normal text-primary"
-                    >
-                      <Download className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                      PDF
-                    </Button>
-                    <Button
-                      type="button" size="sm" variant="outline"
-                      onClick={() => startEditingGuest(guest)}
-                      className="rounded-full border-black/10 text-[13px] font-medium normal-case tracking-normal text-primary"
-                    >
-                      <Pencil className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                      Modifier
-                    </Button>
-                    <Button
-                      type="button" size="sm" variant="outline"
-                      onClick={() => setConfirmRequest({
-                        title: `Supprimer ${guest.firstName} ${guest.lastName} ?`,
-                        description: "L'invité sera retiré définitivement de la liste et son lien d'invitation ne fonctionnera plus.",
-                        confirmLabel: "Supprimer",
-                        danger: true,
-                        onConfirm: () => deleteGuestMutation.mutate(guest.id),
-                      })}
-                      className="rounded-full border-rose-200 text-[13px] font-medium normal-case tracking-normal text-rose-700 hover:bg-rose-50"
-                    >
-                      <Trash2 className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.6} />
-                      Supprimer
-                    </Button>
-                  </div>
-                </article>
-              ))}
+                        <X className="h-4 w-4" strokeWidth={1.8} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
 
               {filteredGuests.length === 0 && (
                 <div className="py-12 text-center">
@@ -2049,7 +2115,7 @@ export default function Admin() {
                       onClick={() => setPartyFilter(l.id)}
                       className={`${buttonBase} border-0 ${isActive ? "bg-admin text-white hover:bg-admin/90 hover:text-white" : "bg-[#f3f3f4] text-foreground hover:bg-[#ebebec]"}`}
                     >
-                      {l.title} · {guests.filter((g) => l.id === "all" || g.party === l.id).length}
+                      {l.title} ({guests.filter((g) => l.id === "all" || g.party === l.id).length})
                     </Button>
                   );
                 })}
@@ -2058,7 +2124,8 @@ export default function Admin() {
                 </Button>
               </div>
               <div className={`${panel} flex flex-wrap items-center gap-x-8 gap-y-2 px-6 py-4 text-sm`}>
-                <strong className="font-serif text-lg">{tableCount} tables</strong>
+                <strong className="font-serif text-lg">{tableCount} tables de {SEATS_PER_TABLE}</strong>
+                {currentEvent && <span>{weddingEvents[currentEvent].capacity} places prévues</span>}
                 <span>{sumPeople(confirmed.filter((g) => g.tableNumber))} personnes confirmées placées</span>
                 <span className="text-admin">{sumPeople(confirmed.filter((g) => !g.tableNumber))} à placer</span>
                 <Button type="button" variant="outline" disabled={!ceremonyFilter} onClick={() => ceremonyFilter && window.open(`/api/admin/guests/export?event=${ceremonyFilter}&sort=table`, "_blank")} className={`${buttonBase} ml-auto h-10 border-black/10 text-foreground disabled:opacity-40`}>
@@ -2076,28 +2143,46 @@ export default function Admin() {
                   return (
                     <section key={number ?? "none"} className={`${panel} p-5 ${number === null ? "md:col-span-2 xl:col-span-3" : ""}`}>
                       <div className="flex items-end justify-between gap-4 border-b border-black/[0.05] pb-3">
-                        <div>
-                          <p className={eyebrow}>{number ? "Une belle tablée" : "À organiser"}</p>
-                          <h2 className="mt-1 font-serif text-2xl">{number ? `Table ${number}` : "Sans table"}</h2>
-                        </div>
-                        <p className="text-right font-serif text-2xl tabular-nums">{sumPeople(list.filter((g) => g.status === "confirmed"))}<span className="block text-[11px] uppercase tracking-[0.06em] text-foreground/45">confirmés</span></p>
+                        <h2 className="font-serif text-2xl">{number ? `Table ${number}` : "Sans table"}</h2>
+                        {number ? (
+                          <p className="text-right tabular-nums">
+                            <span className={`font-serif text-2xl ${(tableSeats.get(number) ?? 0) > SEATS_PER_TABLE ? "text-rose-700" : ""}`}>{tableSeats.get(number) ?? 0}</span>
+                            <span className="text-sm text-foreground/45"> / {SEATS_PER_TABLE} places</span>
+                          </p>
+                        ) : (
+                          <p className="text-right text-sm text-foreground/55 tabular-nums">{list.reduce((n, g) => n + seatsOf(g), 0)} personnes à placer</p>
+                        )}
                       </div>
+                      {number !== null && (
+                        <div className="mt-3 h-1 w-full rounded-full bg-black/[0.06]" aria-hidden>
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.min(100, ((tableSeats.get(number) ?? 0) / SEATS_PER_TABLE) * 100)}%`,
+                              background: (tableSeats.get(number) ?? 0) > SEATS_PER_TABLE ? "#b42318" : "rgb(var(--admin-accent))",
+                            }}
+                          />
+                        </div>
+                      )}
                       <div className={`mt-2 ${number === null ? "grid gap-x-6 md:grid-cols-2 xl:grid-cols-3" : ""}`}>
                         {list.map((g) => (
                           <div key={g.id} className="flex items-center justify-between gap-3 border-b border-admin/5 py-2 text-sm">
                             <span className="min-w-0">
                               <span className="block truncate">{g.firstName} {g.lastName}</span>
-                              <span className="block text-[11px] text-foreground/45">{g.guestCount} pers. · {g.status === "confirmed" ? "Confirmé" : "En attente"}</span>
+                              <span className="block text-[11px] text-foreground/45">{seatsOf(g)} pers., {g.status === "confirmed" ? "confirmé" : "en attente"}</span>
                             </span>
                             <select
                               aria-label={`Table de ${g.firstName} ${g.lastName}`}
                               value={g.tableNumber ?? ""}
                               disabled={updateTableMutation.isPending}
-                              onChange={(e) => updateTableMutation.mutate({ id: g.id, tableNumber: e.target.value ? Number(e.target.value) : null })}
+                              onChange={(e) => assignTable(g, e.target.value ? Number(e.target.value) : null)}
                               className="h-9 shrink-0 border border-black/10 bg-white px-2 text-xs"
                             >
                               <option value="">Sans table</option>
-                              {tableNumbers.map((n) => <option key={n} value={n}>Table {n}</option>)}
+                              {tableNumbers.map((n) => {
+                                const free = SEATS_PER_TABLE - (tableSeats.get(n) ?? 0);
+                                return <option key={n} value={n}>Table {n}{free <= 0 ? ", complète" : `, ${free} libre${free > 1 ? "s" : ""}`}</option>;
+                              })}
                             </select>
                           </div>
                         ))}
