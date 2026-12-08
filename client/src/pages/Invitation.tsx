@@ -12,14 +12,16 @@ import DressRestrictions from "@/components/DressRestrictions";
 import { ArchFrame, DecoFrame, DrumIcon, GlassesIcon, LaceFrame, RingsIcon, WaxSeal } from "@/components/Stationery";
 import { pageThemes } from "@/lib/eventThemes";
 
-import heroMain from "../../images/hero-main.jpeg";
+// Couverture : photo recadrée serré sur les visages
+import heroMain from "../../images/hero-cover.jpeg";
+// Soirée : photo aux roses rouges
+import heroEvening from "../../images/hero-cover-soiree.jpeg";
 // Versions légères dédiées à l'invitation (vignettes N&B 360 px, fond du programme 720 px)
 import gallery1 from "../../images/gallery-1-sm.jpeg";
 import gallery2 from "../../images/gallery-2-sm.jpeg";
-// Photos des lieux, en fond de la section qui donne l'adresse
-import venueCustomary from "../../images/venue-customary.jpeg";
-import venueCivil from "../../images/venue-civil.jpeg";
-import venueEvening from "../../images/venue-evening.jpeg";
+// Motifs des pagnes des deux familles (dress code du coutumier)
+import pagneKalemba from "../../images/pagne-kalemba-mauve.jpeg";
+import pagneKasenga from "../../images/pagne-kasenga-bleu.jpeg";
 import gallery4 from "../../images/gallery-4-sm.jpeg";
 import flowerStem from "../../images/pattern/flower-stem.png";
 import peony from "../../images/pattern/peony.png";
@@ -46,39 +48,39 @@ const inviteThemes: Record<WeddingEventKey, {
   Icon: (props: { className?: string }) => JSX.Element;
 }> = {
   customary: {
-    band: "#171D43",
-    bandInk: "#FBEDD0",
-    bandAccent: "#DCC18A",
-    paper: "#FBEDD0",
-    ink: "#171D43",
-    accent: "#171D43",
+    band: "#18204c",
+    bandInk: "#ffedcf",
+    bandAccent: "#ffedcf",
+    paper: "#ffedcf",
+    ink: "#18204c",
+    accent: "#18204c",
     soft: "#DCC18A",
-    wash: ["#FBEDD0", "#DCC18A"],
+    wash: ["#ffedcf", "#DCC18A"],
     botanical: flowerStem,
     Icon: DrumIcon,
   },
   civil: {
-    band: "#456352",
-    bandInk: "#FBE8BF",
-    bandAccent: "#E7BD7D",
-    paper: "#FBE8BF",
-    ink: "#456352",
-    accent: "#456352",
+    band: "#58715b",
+    bandInk: "#fbe8bd",
+    bandAccent: "#fbe8bd",
+    paper: "#fbe8bd",
+    ink: "#58715b",
+    accent: "#58715b",
     soft: "#E7BD7D",
-    wash: ["#FBE8BF", "#E7BD7D"],
+    wash: ["#fbe8bd", "#E7BD7D"],
     botanical: peony,
     Icon: RingsIcon,
   },
-  // Soirée : le rouge bordeaux domine, rehaussé d'or
+  // Soirée : bordeaux et pêche du faire-part imprimé
   evening: {
-    band: "#710B20",
-    bandInk: "#f6ece8",
-    bandAccent: "#d8b56e",
-    paper: "#FDE5CA",
-    ink: "#2b1013",
-    accent: "#7a1f2a",
-    soft: "#d8b56e",
-    wash: ["#f1dedd", "#e8cfcd"],
+    band: "#630213",
+    bandInk: "#fee5c7",
+    bandAccent: "#fee5c7",
+    paper: "#fee5c7",
+    ink: "#630213",
+    accent: "#630213",
+    soft: "#E9C9A2",
+    wash: ["#fee5c7", "#E9C9A2"],
     botanical: roseBud,
     Icon: GlassesIcon,
   },
@@ -138,14 +140,14 @@ function Panel({ children, className = "", style, id, divider = false, backgroun
   );
 }
 
-/* Deux familles seulement : Cormorant (serif) pour les titres et le texte, Jost (sans fine) pour les mentions.
-   La script (Pinyon) est réservée aux prénoms et au « Save the Date ». */
+/* Polices des faire-part imprimés : Roboto Slab (textes et titres), Great Vibes (noms), Pinyon Script (phrase de fin). */
 function Caps({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
-  return <p className={`font-sans text-[11px] font-normal uppercase leading-5 tracking-[0.18em] ${className}`} style={style}>{children}</p>;
+  return <p className={`font-slab text-[11px] font-normal uppercase leading-5 tracking-[0.16em] ${className}`} style={style}>{children}</p>;
 }
 
 function Title({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
-  return <h2 className={`font-body text-[2.1rem] font-normal italic leading-tight ${className}`} style={style}>{children}</h2>;
+  // Titres comme sur les cartes (« DRESS CODE », « CADEAUX ») : Roboto Slab demi-gras en capitales
+  return <h2 className={`font-slab text-[1.4rem] font-semibold uppercase leading-tight tracking-[0.02em] ${className}`} style={style}>{children}</h2>;
 }
 
 function Rule({ color, className = "" }: { color: string; className?: string }) {
@@ -162,7 +164,7 @@ function kubaPattern(color: string, opacity: number) {
 }
 
 /* Bande de cinq jours autour de la date, le jour J mis en avant */
-function DayStrip({ date, accent, ink }: { date: Date; accent: string; ink: string }) {
+function DayStrip({ date, accent, ink, paperInk }: { date: Date; accent: string; ink: string; paperInk: string }) {
   const day = Number(fmt(date, { day: "numeric" }));
   const month = Number(fmt(date, { month: "numeric" })) - 1;
   const year = Number(fmt(date, { year: "numeric" }));
@@ -171,12 +173,12 @@ function DayStrip({ date, accent, ink }: { date: Date; accent: string; ink: stri
     <div className="mx-auto mt-5 flex items-center justify-center gap-2.5" style={{ color: ink }}>
       {days.map((n, i) =>
         i === 2 ? (
-          <span key={n} className="grid h-[64px] w-[64px] place-items-center rounded-full font-body text-[1.9rem] text-white" style={{ background: accent }}>
+          <span key={n} className="grid h-[64px] w-[64px] place-items-center rounded-full font-slab text-[1.9rem] font-semibold" style={{ background: accent, color: paperInk }}>
             {n}
             <span className="sr-only"> : jour de la célébration</span>
           </span>
         ) : (
-          <span key={n} className="grid h-11 w-11 place-items-center rounded-full font-body text-[1.15rem]" style={{ background: `${accent}1f` }}>{n}</span>
+          <span key={n} className="grid h-11 w-11 place-items-center rounded-full font-slab text-[1.15rem] font-semibold" style={{ background: `${accent}1f` }}>{n}</span>
         ),
       )}
     </div>
@@ -189,7 +191,7 @@ function OvalMonogram({ color }: { color: string }) {
     <svg viewBox="0 0 160 200" className="mx-auto h-40 w-auto" aria-hidden>
       <ellipse cx="80" cy="100" rx="74" ry="94" fill="none" stroke={color} strokeWidth="0.8" />
       <ellipse cx="80" cy="100" rx="68" ry="88" fill="none" stroke={color} strokeWidth="0.5" opacity="0.6" />
-      <text x="80" y="118" textAnchor="middle" fontFamily="'Cormorant Garamond', Georgia, serif" fontStyle="italic" fontSize="58" fill={color}>G&amp;J</text>
+      <text x="80" y="118" textAnchor="middle" fontFamily="'Bodoni Moda', Didot, serif" fontSize="58" fill={color}>G&amp;J</text>
     </svg>
   );
 }
@@ -212,8 +214,8 @@ function Countdown({ target, color }: { target: Date; color: string }) {
     <div className="mx-auto mt-6 grid max-w-xs grid-cols-4" aria-label="Compte à rebours">
       {cells.map(([label, value]) => (
         <div key={label}>
-          <p className="font-body text-[1.7rem] tabular-nums">{String(value).padStart(2, "0")}</p>
-          <p className="mt-0.5 font-sans text-[10px] uppercase tracking-[0.16em]" style={{ color }}>{label}</p>
+          <p className="font-slab text-[1.7rem] font-semibold tabular-nums">{String(value).padStart(2, "0")}</p>
+          <p className="mt-0.5 font-slab text-[10px] uppercase tracking-[0.16em]" style={{ color }}>{label}</p>
         </div>
       ))}
     </div>
@@ -241,10 +243,10 @@ function PresenceConfirm({ guest, token, accent, ink, onAccent = "#fff" }: { gue
     return (
       <div aria-live="polite">
         <Title style={{ color: accent }}>{guest.status === "confirmed" ? "Merci !" : "Vous nous manquerez"}</Title>
-        <p className="mx-auto mt-3 max-w-xs font-body text-lg leading-7">
+        <p className="mx-auto mt-3 max-w-xs font-slab font-light text-lg leading-7">
           {guest.status === "confirmed" ? "Votre présence est confirmée. Nous avons hâte de vous retrouver." : "Votre absence est bien notée. Merci de nous avoir prévenus."}
         </p>
-        <button type="button" onClick={() => setEditing(true)} className="mt-4 min-h-11 font-sans text-[11px] uppercase tracking-[0.18em] underline underline-offset-4" style={{ color: ink }}>
+        <button type="button" onClick={() => setEditing(true)} className="mt-4 min-h-11 font-slab text-[11px] uppercase tracking-[0.18em] underline underline-offset-4" style={{ color: ink }}>
           Modifier ma réponse
         </button>
       </div>
@@ -254,7 +256,7 @@ function PresenceConfirm({ guest, token, accent, ink, onAccent = "#fff" }: { gue
   return (
     <div>
       <Title style={{ color: accent }}>Confirmer ma présence</Title>
-      <p className="mx-auto mt-2 max-w-xs font-body text-lg leading-7">Merci de nous répondre au plus tôt.</p>
+      <p className="mx-auto mt-2 max-w-xs font-slab font-light text-lg leading-7">Merci de nous répondre au plus tôt.</p>
       <div className="mx-auto mt-6 grid max-w-xs gap-2.5">
         {([
           ["confirmed", "Je serai là"],
@@ -267,7 +269,7 @@ function PresenceConfirm({ guest, token, accent, ink, onAccent = "#fff" }: { gue
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate(status)}
-              className="min-h-12 border px-6 font-sans text-[11px] uppercase tracking-[0.18em] transition-opacity hover:opacity-85 disabled:opacity-50"
+              className="min-h-12 border px-6 font-slab text-[11px] uppercase tracking-[0.18em] transition-opacity hover:opacity-85 disabled:opacity-50"
               style={status === "confirmed" || active ? { background: accent, borderColor: accent, color: onAccent } : { borderColor: `${ink}55`, color: ink }}
             >
               {label}
@@ -288,11 +290,11 @@ function DateCard({ token, eventKey }: { token: string; eventKey: WeddingEventKe
     <Link href={`/invitation/${token}/${eventKey}`} className="group block focus-visible:outline-none focus-visible:ring-2" style={{ color: theme.ink }}>
       <article className="relative overflow-hidden p-6 transition-transform duration-300 group-hover:-translate-y-1 group-active:scale-[0.99]" style={{ background: `radial-gradient(120% 90% at 20% 10%, ${theme.wash[0]}, ${theme.paper} 70%)` }}>
         <Botanical src={theme.botanical} color={theme.accent} className="-bottom-4 -right-6 h-32 w-24 opacity-40" />
-        <p className="font-body text-5xl leading-none opacity-30" style={{ color: theme.accent }}>{fmt(date, { day: "2-digit" })}.{fmt(date, { month: "2-digit" })}</p>
+        <p className="font-slab font-light text-5xl leading-none opacity-30" style={{ color: theme.accent }}>{fmt(date, { day: "2-digit" })}.{fmt(date, { month: "2-digit" })}</p>
         <p className="signature -mt-4 text-4xl">Save the Date</p>
-        <p className="mt-3 font-sans text-[10px] uppercase tracking-[0.3em]">{event.label}</p>
-        <p className="mt-1 font-sans text-[10px] uppercase tracking-[0.2em] opacity-60">{event.date} · {event.time}</p>
-        <p className="mt-4 font-sans text-[10px] uppercase tracking-[0.3em]" style={{ color: theme.accent }}>Ouvrir l'invitation →</p>
+        <p className="mt-3 font-slab text-[10px] uppercase tracking-[0.3em]">{event.label}</p>
+        <p className="mt-1 font-slab text-[10px] uppercase tracking-[0.2em] opacity-60">{event.date}, {event.time}</p>
+        <p className="mt-4 font-slab text-[10px] uppercase tracking-[0.3em]" style={{ color: theme.accent }}>Ouvrir l'invitation →</p>
       </article>
     </Link>
   );
@@ -305,8 +307,8 @@ function TransitPage({ guest, token, dates }: { guest: InvitationGuest; token: s
         <div className="cream-band animate-fade-in px-7 py-12 text-center">
           <Caps className="opacity-60">Vos invitations</Caps>
           <p className="signature mt-5 text-6xl">Geldy &amp; Jessica</p>
-          <p className="mt-8 font-body text-base italic opacity-70">À l'attention de</p>
-          <p className="mt-1 font-body text-2xl">{guest.firstName} {guest.lastName}</p>
+          <p className="mt-8 font-slab font-light text-base opacity-70">À l'attention de</p>
+          <p className="mt-1 font-slab font-light text-2xl">{guest.firstName} {guest.lastName}</p>
           <p className="mx-auto mt-5 max-w-sm text-base leading-7 opacity-75">
             Nous avons la joie de vous convier à {dates.length > 1 ? "plusieurs temps" : "un temps"} de notre mariage. Chaque célébration a son faire-part : ouvrez-les un à un.
           </p>
@@ -333,13 +335,12 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
   const seats = guest.invitedCount || 1;
   const Icon = theme.Icon;
   const MedallionFrame = eventKey === "customary" ? ArchFrame : eventKey === "evening" ? DecoFrame : LaceFrame;
-  const venuePhoto = { customary: venueCustomary, civil: venueCivil, evening: venueEvening }[eventKey];
-  const seal: [string, string, string] = eventKey === "evening" ? ["#c23a46", "#8e1a26", "#4d0811"] : pageThemes[eventKey].seal;
+  const seal: [string, string, string] = pageThemes[eventKey].seal;
 
   const band: CSSProperties = { background: theme.band, color: theme.bandInk };
   const paper: CSSProperties = { background: theme.paper, color: theme.ink };
   // Teinte légère posée sur le papier (et non sur le fond sombre de la page).
-  const tint: CSSProperties = { color: theme.ink, background: `linear-gradient(${theme.wash[0]}66, ${theme.wash[0]}66), ${theme.paper}` };
+  const tint: CSSProperties = { color: theme.ink, background: `radial-gradient(90% 60% at 50% 45%, #ffffff59, transparent 75%), ${theme.paper}` };
   const cardRef = useRef<HTMLElement>(null);
   const [pdfState, setPdfState] = useState<"idle" | "working" | "done" | "error">(PDF_MODE ? "working" : "idle");
   const invitationUrl = `${window.location.origin}/invitation/${token}/${eventKey}#confirmer`;
@@ -405,15 +406,15 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       tone: "strong",
       render: (t) => (
         <div className={`relative flex ${PDF_MODE ? "min-h-[853px]" : "min-h-[100svh]"} flex-col justify-end overflow-hidden px-5 pb-12 text-white`}>
-          <img src={heroMain} alt="Geldy et Jessica" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <img src={eventKey === "evening" ? heroEvening : heroMain} alt="Geldy et Jessica" {...{ fetchpriority: "high" }} className="absolute inset-0 h-full w-full object-cover object-top" />
           <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 35%, ${theme.band}55 60%, ${theme.band} 100%)` }} />
           <div className="relative text-center">
-            <h1 className="font-normal tracking-tight" style={{ fontFamily: "\"Bodoni Moda\", serif", fontSize: "clamp(3rem, 15vw, 5rem)", lineHeight: 0.85 }}>
+            <h1 className="font-normal" style={{ fontFamily: "'Great Vibes', cursive", fontSize: "clamp(3.6rem, 19vw, 6rem)", lineHeight: 0.95 }}>
               <span className="block text-left">Geldy</span>
-              <span className="block whitespace-nowrap"><span style={{ fontFamily: "'Great Vibes', cursive", fontWeight: 400 }}>&amp;</span> Jessica</span>
+              <span className="block whitespace-nowrap">&amp; Jessica</span>
             </h1>
-            <p className="mt-5 text-xl font-light italic" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontWeight: 300 }}>{event.date}</p>
-            <div style={{ fontFamily: "'Roboto Slab', serif", fontWeight: 300 }} className="mt-3 text-xs tracking-wide"><p>{event.label}</p><p className="mt-1">Kinshasa, Congo</p></div>
+            <p className="mt-5 font-slab text-lg font-light">{event.date}</p>
+            <div style={{ fontFamily: "'Roboto Slab', serif", fontWeight: 300 }} className="mt-3 text-[0.95rem] uppercase leading-7 tracking-[0.22em]"><p>{event.label}</p><p>Kinshasa, Congo</p></div>
           </div>
         </div>
       ),
@@ -423,10 +424,10 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       tone: "light",
       render: (t) => (
         <>
-          <Title style={{ color: t.accent }}>Cher(e) {guest.firstName.trim()},</Title>
-          <p className="mx-auto mt-4 max-w-sm font-body text-[1.15rem] leading-8">{settings.invitationText}</p>
-          <p className="mx-auto mt-3 max-w-sm font-body text-[1.15rem] leading-8">
-            Nous serons heureux de vous accueillir {details.venue && details.venue !== "Lieu à confirmer" ? <>au {details.venue}, </> : null}{details.address}.
+          <Title className="normal-case" style={{ color: t.accent }}>Cher(e) {guest.firstName.trim()},</Title>
+          <p className="mx-auto mt-4 max-w-sm font-slab font-light text-[1.15rem] leading-8">{settings.invitationText}</p>
+          <p className="mx-auto mt-3 max-w-sm font-slab font-light text-[1.15rem] leading-8">
+            Nous serons heureux de vous accueillir {details.venue && details.venue !== "Lieu à confirmer" ? <>{/^h[ôo]tel/i.test(details.venue) ? "à l'" : "au "}{details.venue}, </> : null}{details.address}.
           </p>
         </>
       ),
@@ -442,9 +443,15 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
             ))}
           </div>
           <Caps style={{ color: t.accent }}>Ce jour-là</Caps>
-          <DayStrip date={date} accent={t.accent} ink={t.ink} />
-          <p className="mt-4 font-body text-[1.5rem] uppercase tracking-[0.06em]">{monthName} {fmt(date, { year: "numeric" })}</p>
-          <Caps className="mt-1 opacity-85">{fmt(date, { weekday: "long" })} · {event.time}</Caps>
+          <DayStrip date={date} accent={t.accent} ink={t.ink} paperInk={theme.paper} />
+          <div className="mx-auto mt-6 flex items-center justify-center gap-3 font-slab uppercase" style={{ color: t.accent }}>
+            <span className="text-[1rem] font-normal">{fmt(date, { weekday: "long" })}</span>
+            <span aria-hidden className="h-10 w-px" style={{ background: t.accent }} />
+            <span className="text-[2.6rem] font-semibold leading-none">{fmt(date, { day: "numeric" })}</span>
+            <span className="text-left text-[0.85rem] font-semibold leading-tight">{monthName}<br />{fmt(date, { year: "numeric" })}</span>
+            <span aria-hidden className="h-10 w-px" style={{ background: t.accent }} />
+            <span className="text-[1rem] font-normal">à {event.time.split(" ")[0]}</span>
+          </div>
           <Countdown target={date} color={t.accent} />
         </>
       ),
@@ -456,10 +463,13 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
         <>
           <div className="relative">
           <Title style={{ color: t.accent }}>Programme</Title>
-          {event.venue && (
-            <p className="mt-2 font-body text-[1.1rem] leading-6">
-              {event.venue}
-              <span className="block text-[0.95rem] opacity-85">Kinshasa, RD Congo</span>
+          {(details.venue || event.venue) && (
+            <p className="mt-2 font-slab font-light text-[1.1rem] leading-6">
+              {/* « Hôtel – Salle » : l'hôtel puis la salle, chacun sur sa ligne */}
+              {(details.venue || event.venue).split(" – ").map((part) => (
+                <span key={part} className="block">{part}</span>
+              ))}
+              <span className="mt-1 block text-[0.95rem] opacity-85">{details.address || event.address}</span>
             </p>
           )}
           <ol className="relative mx-auto mt-8 max-w-[300px] text-left">
@@ -467,9 +477,9 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
             {programItems.map((item, index) => (
               <li key={`${item.time}-${index}`} className="relative pb-6 pl-8 last:pb-0">
                 <span aria-hidden className="absolute left-0 top-[0.45rem] h-[15px] w-[15px] rounded-full border" style={{ borderColor: t.accent, background: theme.band }} />
-                <p className="font-body text-[1.5rem] italic leading-none" style={{ color: t.accent }}>{item.time}</p>
+                <p className="font-slab text-[1.4rem] font-semibold leading-none" style={{ color: t.accent }}>{item.time}</p>
                 <Caps className="mt-1.5">{item.title}</Caps>
-                {item.text && <p className="mt-1 font-body text-base leading-6 opacity-90">{item.text}</p>}
+                {item.text && <p className="mt-1 font-slab font-light text-base leading-6 opacity-90">{item.text}</p>}
               </li>
             ))}
           </ol>
@@ -479,30 +489,55 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
     },
     {
       key: "dress",
-      tone: "light",
+      tone: "strong",
       render: (t) => (
         <>
           <Title style={{ color: t.accent }}>Dress code</Title>
           {eventKey === "customary" ? (
-            <><p className="mt-3 font-body text-xl">Tenue en pagne</p><div className="mt-6 flex justify-center gap-8">{[{color:"#76268c",label:"Famille de Jessica",family:"Kalemba"},{color:"#1639ad",label:"Famille de Geldy",family:"Kasenga"}].map(item => <div key={item.family} className="flex flex-col items-center gap-2"><span className="h-20 w-20 rounded-full ring-1 ring-black/10" style={{background:item.color}}/><span className="font-body text-base">{item.label}</span><Caps>{item.family}</Caps></div>)}</div></>
+            <>
+              <p className="mt-3 font-slab font-light text-xl">Tenue en pagne</p>
+              {/* Les pagnes des deux familles : mauve (Kalemba) et bleu (Kasenga) */}
+              <div className="mt-6 flex justify-center gap-10">
+                {[
+                  { src: pagneKalemba, label: "Famille de Jessica", family: "Kalemba", color: "mauve" },
+                  { src: pagneKasenga, label: "Famille de Geldy", family: "Kasenga", color: "bleu" },
+                ].map((item) => (
+                  <figure key={item.family} className="m-0 flex flex-col items-center gap-2">
+                    <img
+                      src={item.src}
+                      alt={`Pagne ${item.color} de la famille ${item.family}`}
+                      width={240}
+                      height={240}
+                      loading={PDF_MODE ? "eager" : "lazy"}
+                      decoding="async"
+                      className="h-24 w-24 rounded-full object-cover ring-1 ring-black/10"
+                    />
+                    <figcaption>
+                      <span className="block font-slab font-light text-base">{item.label}</span>
+                      <Caps className="opacity-85">{item.family}</Caps>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </>
           ) : event.palette.length > 0 ? (
             <>
-              <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{event.themeNote}</p>
+              <p className="mx-auto mt-3 max-w-xs font-slab font-light text-[1.15rem] leading-7">{event.themeNote}</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {event.palette.map((color, index) => (
                   <div key={color} className="flex w-14 flex-col items-center gap-2">
                     <span className="h-10 w-10 rounded-full ring-1 ring-black/10" style={{ background: color }} />
-                    <span className="font-sans text-[10px] uppercase leading-3 tracking-[0.1em] opacity-85">{event.colorNames[index]}</span>
+                    <span className="font-slab text-[10px] uppercase leading-3 tracking-[0.1em] opacity-85">{event.colorNames[index]}</span>
                   </div>
                 ))}
               </div>
               {eventKey !== "civil" && (details.note || event.themeNote) && (
-                <p className="mx-auto mt-6 max-w-xs font-body text-base italic leading-7 opacity-90">{event.themeNote}</p>
+                <p className="mx-auto mt-6 max-w-xs font-slab font-light text-base leading-7 opacity-90">{event.themeNote}</p>
               )}
             </>
           ) : (
             // Pas de couleur imposée (soirée) : une seule phrase, puis les interdits
-            <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{event.theme}. {event.themeNote}</p>
+            <p className="mx-auto mt-3 max-w-xs font-slab font-light text-[1.15rem] leading-7">{event.theme}. {event.themeNote}</p>
           )}
           <DressRestrictions eventKey={eventKey} className="mt-7" />
         </>
@@ -511,11 +546,11 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
     ...(settings.contribution.enabled
       ? [{
           key: "gifts",
-          tone: "light" as const,
+          tone: "strong" as const,
           render: (t: Tone) => (
             <>
               <Title style={{ color: t.accent }}>Cadeaux</Title>
-              <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{JessicaGeldi.cagnotte.message}</p>
+              <p className="mx-auto mt-3 max-w-xs font-slab font-light text-[1.15rem] leading-7">{JessicaGeldi.cagnotte.message}</p>
             </>
           ),
         }]
@@ -527,11 +562,11 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
         PDF_MODE ? (
           <div>
             <Title style={{ color: t.accent }}>Confirmer ma présence</Title>
-            <p className="mx-auto mt-2 max-w-xs font-body text-lg leading-7">Merci de nous répondre sur votre invitation en ligne.</p>
+            <p className="mx-auto mt-2 max-w-xs font-slab font-light text-lg leading-7">Merci de nous répondre sur votre invitation en ligne.</p>
             <a
               ref={confirmLinkRef}
               href={invitationUrl}
-              className="mx-auto mt-6 flex min-h-12 max-w-xs items-center justify-center px-6 font-sans text-[11px] uppercase tracking-[0.18em]"
+              className="mx-auto mt-6 flex min-h-12 max-w-xs items-center justify-center px-6 font-slab text-[11px] uppercase tracking-[0.18em]"
               style={{ background: t.accent, color: t.onAccent }}
             >
               Confirmer ou modifier
@@ -546,9 +581,9 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       tone: "light",
       render: () => (
         <div className="rounded-[22px] px-6 py-10" style={{ background: theme.band, color: theme.bandInk }}>
-          <p className="font-body text-[1.6rem] italic leading-snug">Avec impatience de vous retrouver</p>
+          <p className="font-signature text-[2rem] leading-snug">Avec impatience de vous retrouver</p>
           <p className="signature mt-5 text-[2.8rem] leading-none" style={{ color: theme.bandAccent }}>Geldy &amp; Jessica</p>
-          <Caps className="mt-3 opacity-85">{dd} / {mm} / 20{yy} · Kinshasa</Caps>
+          <Caps className="mt-3 opacity-85">{dd} / {mm} / 20{yy}, Kinshasa</Caps>
         </div>
       ),
     },
@@ -565,7 +600,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
     <main className={`min-h-dvh overflow-x-hidden bg-[#2b2522] sm:px-5 sm:py-10 print:min-h-0 print:bg-transparent print:p-0 ${PDF_MODE ? "invitation-print" : ""}`}>
       <div className="mx-auto w-full max-w-[480px]">
         {PDF_MODE && (
-          <div className="sticky top-0 z-20 mx-auto mb-4 flex items-center justify-between gap-3 bg-[#2b2522] px-5 py-3 font-sans text-[12px] text-white/85 print:hidden sm:px-0">
+          <div className="sticky top-0 z-20 mx-auto mb-4 flex items-center justify-between gap-3 bg-[#2b2522] px-5 py-3 font-slab text-[12px] text-white/85 print:hidden sm:px-0">
             <span aria-live="polite">
               {pdfState === "working" ? "Préparation du PDF…" : pdfState === "error" ? "Le PDF n'a pas pu être préparé." : "Choisissez « Enregistrer au format PDF » dans la fenêtre d'impression."}
             </span>
@@ -576,7 +611,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
         )}
 
         {showBack && !PDF_MODE && (
-          <Link href={`/invitation/${token}`} className="mx-5 mb-4 mt-4 inline-flex min-h-11 items-center gap-2 font-sans text-[10px] uppercase tracking-[0.24em] text-white/75 sm:mx-0 sm:mt-0">
+          <Link href={`/invitation/${token}`} className="mx-5 mb-4 mt-4 inline-flex min-h-11 items-center gap-2 font-slab text-[10px] uppercase tracking-[0.24em] text-white/75 sm:mx-0 sm:mt-0">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Toutes mes invitations
           </Link>
         )}
@@ -645,7 +680,7 @@ export default function Invitation() {
     return (
       <div className="cream-band flex min-h-dvh flex-col items-center justify-center gap-6 p-6 text-center">
         <p className="signature text-6xl">{JessicaGeldi.brand}</p>
-        <h1 className="font-body text-2xl">Invitation introuvable</h1>
+        <h1 className="font-slab font-light text-2xl">Invitation introuvable</h1>
         <p className="max-w-sm text-base leading-7 opacity-70">Ce lien semble invalide ou a expiré. Veuillez contacter les mariés directement.</p>
       </div>
     );

@@ -13,7 +13,10 @@ export const weddingEvents: Record<WeddingEventKey, {
   date: string;
   iso: string;
   time: string;
+  /** Hôtel et salle */
   venue: string;
+  /** Adresse postale */
+  address: string;
   theme: string;
   themeNote: string;
   capacity: number;
@@ -35,13 +38,14 @@ export const weddingEvents: Record<WeddingEventKey, {
     date: "Mercredi 10 février 2027",
     iso: "2027-02-10T18:00:00+01:00",
     time: "18H",
-    venue: "Pullman Kinshasa Grand Hotel – Salon Congo, 4 avenue Batetela, Gombe",
+    venue: "Pullman Kinshasa Grand Hotel – Salon Congo",
+    address: "4, avenue Batetela, Gombe, Kinshasa",
     theme: "Tenue en pagne",
     themeNote: "Mauve : famille Kalemba. Bleu : famille Kasenga.",
     capacity: 400,
-    palette: ["#F4E7D5", "#B66E4B", "#D8A677", "#7E8A63"],
-    colorNames: ["Ivoire", "Terracotta", "Argile", "Sauge"],
-    accent: "#171D43",
+    palette: ["#76268C", "#1639AD"],
+    colorNames: ["Mauve (famille Kalemba)", "Bleu (famille Kasenga)"],
+    accent: "#18204c",
     background: "#FBEDD0",
     ink: "#171D43",
   },
@@ -52,14 +56,15 @@ export const weddingEvents: Record<WeddingEventKey, {
     shortLabel: "Civil & bénédiction",
     date: "Vendredi 12 février 2027",
     iso: "2027-02-12T13:00:00+01:00",
-    time: "13H (civil) · 15H (bénédiction)",
-    venue: "Hôtel Hilton – Salle La Majesté, 10 avenue Wagenia, Gombe",
+    time: "13H (civil) et 15H (bénédiction)",
+    venue: "Hôtel Hilton – Salle La Majesté",
+    address: "10, avenue Wagenia, Gombe, Kinshasa",
     theme: "Pastel",
     themeNote: "Tenue dans des tons pastel ou clairs. Le blanc est réservé aux mariés.",
     capacity: 200,
     palette: ["#F8D7DA", "#CDE7F0", "#DCC6E8", "#FFF4C7"],
     colorNames: ["Rose", "Bleu ciel", "Lilas", "Crème"],
-    accent: "#456352",
+    accent: "#58715b",
     background: "#FBE8BF",
     ink: "#456352",
   },
@@ -71,14 +76,14 @@ export const weddingEvents: Record<WeddingEventKey, {
     date: "Samedi 13 février 2027",
     iso: "2027-02-13T19:00:00+01:00",
     time: "19H",
-    venue: "Fleuve Congo Hotel – Salle ICC, 119 boulevard Colonel Tshatshi, Gombe",
+    venue: "Fleuve Congo Hotel – Salle ICC",
+    address: "119, boulevard Colonel Tshatshi, Gombe, Kinshasa",
     theme: "Tenue de gala",
     themeNote: "Toutes les couleurs sont les bienvenues, à l’exception du blanc, réservé aux mariés.",
     capacity: 200,
     palette: [],
     colorNames: [],
-    forbiddenColors: [{ name: "Blanc", hex: "#FFFFFF" }],
-    accent: "#710B20",
+    accent: "#630213",
     background: "#FDE5CA",
     ink: "#710B20",
   },

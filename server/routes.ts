@@ -6,7 +6,7 @@ import { nanoid } from "nanoid";
 import { sendRsvpConfirmationEmail } from "./email";
 import { ensureAdminUser, setupAuth } from "./auth";
 import { getEventKeys, getGuestEvent, isWeddingEventKey, weddingEvents, type WeddingEventKey } from "@shared/JessicaGeldi";
-import { siteSettingsSchema } from "@shared/siteSettings";
+import { defaultSiteSettings, siteSettingsSchema } from "@shared/siteSettings";
 import { ensureApplicationSchema } from "./migrations";
 import { ensureStoredSiteSettings, getStoredSiteSettings, saveStoredSiteSettings } from "./siteSettings";
 import bcrypt from "bcryptjs";
@@ -91,10 +91,27 @@ function rsvpRateLimitKey(req: Request) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  await ensureApplicationSchema();
-  await ensureStoredSiteSettings();
+  // Base indisponible au démarrage (ex. point d'accès Neon désactivé) : le serveur démarre quand même,
+  // les pages publiques restent en ligne avec les contenus par défaut, et l'on retente la préparation.
+  const prepareDatabase = async () => {
+    await ensureApplicationSchema();
+    await ensureStoredSiteSettings();
+    await ensureAdminUser();
+  };
+  try {
+    await prepareDatabase();
+  } catch (error) {
+    console.error("Base de données indisponible au démarrage, nouvel essai dans 60 s :", error);
+    const retry = setInterval(() => {
+      prepareDatabase()
+        .then(() => {
+          clearInterval(retry);
+          console.log("Base de données de nouveau disponible.");
+        })
+        .catch(() => undefined);
+    }, 60_000);
+  }
   setupAuth(app);
-  await ensureAdminUser();
   
   // Public capacity endpoint
   async function getCapacity(excludeGuestId?: number) {
@@ -619,8 +636,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }));
 
   app.get("/api/site-settings", asyncRoute(async (_req, res) => {
-    const stored = await getStoredSiteSettings();
-    res.json(stored.settings);
+    try {
+      const stored = await getStoredSiteSettings();
+      res.json(stored.settings);
+    } catch (error) {
+      // Les pages publiques restent lisibles avec les contenus par défaut si la base ne répond pas
+      console.error("Réglages indisponibles, contenus par défaut servis :", error);
+      res.json(defaultSiteSettings);
+    }
   }));
 
   app.get("/api/admin/settings", requireAuth, asyncRoute(async (_req, res) => {

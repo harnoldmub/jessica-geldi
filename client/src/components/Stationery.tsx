@@ -28,16 +28,16 @@ export function WaxSeal({ className = "" }: { className?: string }) {
           <stop offset="100%" style={{ stopColor: "var(--seal-dark)" }} />
         </radialGradient>
         <filter id="wax-shadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" floodColor="#2a0207" floodOpacity="0.45" />
+          <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" style={{ floodColor: "var(--seal-dark, #2a0207)" }} floodOpacity="0.45" />
         </filter>
       </defs>
       <path d={sealEdge} fill="url(#wax-body)" filter="url(#wax-shadow)" />
       <circle cx="50" cy="50" r="31" fill="url(#wax-well)" />
-      <circle cx="50" cy="50" r="31" fill="none" stroke="#3d0610" strokeOpacity="0.55" strokeWidth="1.4" />
-      <circle cx="50.6" cy="50.8" r="31" fill="none" stroke="#e46a74" strokeOpacity="0.35" strokeWidth="0.7" />
-      <circle cx="50" cy="50" r="26.5" fill="none" stroke="#3d0610" strokeOpacity="0.35" strokeWidth="0.6" strokeDasharray="0.6 2.2" strokeLinecap="round" />
-      <text x="50.7" y="58.6" textAnchor="middle" fontFamily="'Bodoni Moda', Didot, serif" fontStyle="italic" fontSize="24" fill="#e46a74" fillOpacity="0.35">GJ</text>
-      <text x="50" y="58" textAnchor="middle" fontFamily="'Bodoni Moda', Didot, serif" fontStyle="italic" fontSize="24" fill="#3d0610" fillOpacity="0.7">GJ</text>
+      <circle cx="50" cy="50" r="31" fill="none" style={{ stroke: "var(--seal-dark, #3d0610)" }} strokeOpacity="0.55" strokeWidth="1.4" />
+      <circle cx="50.6" cy="50.8" r="31" fill="none" style={{ stroke: "var(--seal-light, #e46a74)" }} strokeOpacity="0.35" strokeWidth="0.7" />
+      <circle cx="50" cy="50" r="26.5" fill="none" style={{ stroke: "var(--seal-dark, #3d0610)" }} strokeOpacity="0.35" strokeWidth="0.6" strokeDasharray="0.6 2.2" strokeLinecap="round" />
+      <text x="50.7" y="58.6" textAnchor="middle" fontFamily="'Bodoni Moda', Didot, serif" fontStyle="italic" fontSize="24" style={{ fill: "var(--seal-light, #e46a74)" }} fillOpacity="0.35">GJ</text>
+      <text x="50" y="58" textAnchor="middle" fontFamily="'Bodoni Moda', Didot, serif" fontStyle="italic" fontSize="24" style={{ fill: "var(--seal-dark, #3d0610)" }} fillOpacity="0.7">GJ</text>
     </svg>
   );
 }

@@ -12,6 +12,8 @@ import Countdown from "@/components/Countdown";
 import GalleryLightbox from "@/components/GalleryLightbox";
 import { DrumIcon, GlassesIcon, LaceFrame, RingsIcon, SealDivider } from "@/components/Stationery";
 import heroMain from "../../images/hero-main.jpeg";
+import pagneKalemba from "../../images/pagne-kalemba-mauve.jpeg";
+import pagneKasenga from "../../images/pagne-kasenga-bleu.jpeg";
 import gallery1 from "../../images/gallery-1.jpeg";
 import gallery2 from "../../images/gallery-2.jpeg";
 import gallery3 from "../../images/gallery-3.jpeg";
@@ -256,12 +258,31 @@ export default function EventHome({ eventKey }: { eventKey: WeddingEventKey }) {
                   <h3 className="display-caps text-3xl uppercase md:text-[2rem]">Dress code</h3>
                   <div className="mx-auto my-5 h-px w-12 bg-tbandink/30" />
                   <SmallCaps className="text-tbandink/85">{event.theme}</SmallCaps>
-                  <div className="mt-3 flex justify-center gap-2" aria-label={`Couleurs : ${event.colorNames.join(", ")}`}>
-                    {event.palette.map((color, i) => (
-                      <span key={color} title={event.colorNames[i]} className="h-5 w-5 rounded-full border border-white/40" style={{ background: color }} />
-                    ))}
-                  </div>
-                  {event.themeNote && <p className="mx-auto mt-3 max-w-xs font-body text-base italic leading-7 text-tbandink/70">{event.themeNote}</p>}
+                  {eventKey === "customary" ? (
+                    // Les pagnes des deux familles, comme sur l'invitation
+                    <div className="mt-5 flex justify-center gap-8">
+                      {[
+                        { src: pagneKalemba, label: "Famille de Jessica", family: "Kalemba", color: "mauve" },
+                        { src: pagneKasenga, label: "Famille de Geldy", family: "Kasenga", color: "bleu" },
+                      ].map((item) => (
+                        <figure key={item.family} className="m-0 flex flex-col items-center gap-2">
+                          <img src={item.src} alt={`Pagne ${item.color} de la famille ${item.family}`} width={240} height={240} loading="lazy" decoding="async" className="h-20 w-20 rounded-full object-cover" />
+                          <figcaption className="font-body text-base text-tbandink/85">{item.label}</figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      {event.palette.length > 0 && (
+                        <div className="mt-3 flex justify-center gap-2" aria-label={`Couleurs : ${event.colorNames.join(", ")}`}>
+                          {event.palette.map((color, i) => (
+                            <span key={color} title={event.colorNames[i]} className="h-5 w-5 rounded-full border border-white/40" style={{ background: color }} />
+                          ))}
+                        </div>
+                      )}
+                      {event.themeNote && <p className="mx-auto mt-3 max-w-xs font-body text-base italic leading-7 text-tbandink/70">{event.themeNote}</p>}
+                    </>
+                  )}
                   <DressRestrictions eventKey={eventKey} className="mt-6 text-tbandink" />
                 </article>
               </div>

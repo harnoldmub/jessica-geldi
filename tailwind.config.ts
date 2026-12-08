@@ -66,6 +66,8 @@ export default {
         signature: ["'Pinyon Script'", "'Great Vibes'", "cursive"],
         display: ["'Italiana'", "'Bodoni Moda'", "serif"],
         sans: ["'Jost'", "'Lato'", "system-ui", "sans-serif"],
+        // Polices des faire-part imprimés : Roboto Slab pour les textes
+        slab: ["'Roboto Slab'", "Georgia", "serif"],
       },
       animation: {
         "fade-in": "fadeIn 1s ease-out forwards",

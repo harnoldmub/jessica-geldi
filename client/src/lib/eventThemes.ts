@@ -23,38 +23,39 @@ const hex = (value: string) => {
 };
 
 export const pageThemes: Record<WeddingEventKey, PageTheme> = {
-  // Bohème chic : terracotta, argile, ivoire
+  // Couleurs reprises des faire-part imprimés : le site et les cartes vont ensemble
+  // Coutumier : marine et crème
   customary: {
-    band: "#7a3f2a",
-    bandDeep: "#4a2416",
-    bandInk: "#f6e9dc",
-    lace: "#e3b98f",
-    paper: "#f4ece0",
-    ink: "#3b261f",
-    accent: "#a85d3c",
-    seal: ["#d0915f", "#9a5536", "#552a17"],
+    band: "#18204c",
+    bandDeep: "#11153A",
+    bandInk: "#ffedcf",
+    lace: "#E8CFA0",
+    paper: "#ffedcf",
+    ink: "#18204c",
+    accent: "#18204c",
+    seal: ["#4A5290", "#1B2152", "#0C0F2B"],
   },
-  // Pastel : rose poudré, lilas, crème
+  // Civil et bénédiction : vert sauge et jaune pâle
   civil: {
-    band: "#b87a8c",
-    bandDeep: "#7f4a5c",
-    bandInk: "#fff6f8",
-    lace: "#fbe3ea",
-    paper: "#fff7f6",
-    ink: "#3a2a33",
-    accent: "#b0667e",
-    seal: ["#e7a9bb", "#c07a90", "#874b5f"],
+    band: "#58715b",
+    bandDeep: "#3E5444",
+    bandInk: "#fbe8bd",
+    lace: "#EDC48A",
+    paper: "#fbe8bd",
+    ink: "#58715b",
+    accent: "#58715b",
+    seal: ["#86A08C", "#58725E", "#2F4234"],
   },
-  // Chic et élégant : noir, ivoire, or
+  // Soirée dansante : bordeaux et pêche
   evening: {
-    band: "#161514",
-    bandDeep: "#000000",
-    bandInk: "#f7f0e6",
-    lace: "#c9a45c",
-    paper: "#f6f1e7",
-    ink: "#171717",
-    accent: "#a8843f",
-    seal: ["#ead08f", "#b8913f", "#6b521d"],
+    band: "#630213",
+    bandDeep: "#45050F",
+    bandInk: "#fee5c7",
+    lace: "#E9C9A2",
+    paper: "#fee5c7",
+    ink: "#630213",
+    accent: "#630213",
+    seal: ["#B0404F", "#710B20", "#3E0510"],
   },
 };
 

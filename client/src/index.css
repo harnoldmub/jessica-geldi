@@ -159,13 +159,13 @@
 
 /* ─── Faire-part : bordeaux & crème par défaut, recoloré par événement (lib/eventThemes.ts) ─── */
 :root {
-  --band: 110 20 32;
+  --band: 99 2 19;
   --band-deep: 74 13 21;
   --band-ink: 243 233 228;
   --lace: 217 163 166;
   --paper: 239 235 228;
   --ink: 58 16 21;
-  --accent: 110 20 32;
+  --accent: 99 2 19;
   --seal-light: #c23a46;
   --seal-mid: #8e1a26;
   --seal-dark: #4d0811;
@@ -216,14 +216,14 @@
 
 /* ─── Admin : le blanc domine, le rouge en accent (police Montserrat, boutons pilules) ─── */
 body.admin-ui {
-  --admin-accent: 110 20 32;
-  --list-accent: 110 20 32;
+  --admin-accent: 99 2 19;
+  --list-accent: 99 2 19;
   /* Jetons neutres (blanc / gris) + rouge comme couleur principale, aussi dans les fenêtres modales */
-  --admin-event-accent: #6e1420;
-  --admin-event-deep: #6e1420;
+  --admin-event-accent: #630213;
+  --admin-event-deep: #630213;
   --background: 0 0% 100%;
   --foreground: 240 10% 10%;
-  --primary: 352 69% 25%;
+  --primary: 351 96% 20%;
   --primary-foreground: 0 0% 100%;
   --secondary: 240 5% 96%;
   --secondary-foreground: 240 10% 10%;
@@ -231,9 +231,9 @@ body.admin-ui {
   --muted-foreground: 240 4% 46%;
   --border: 240 6% 90%;
   --input: 240 6% 90%;
-  --ring: 352 69% 25%;
+  --ring: 351 96% 20%;
   --accent: 240 5% 96%;
-  --accent-foreground: 352 69% 25%;
+  --accent-foreground: 351 96% 20%;
   background: #f5f5f6;
   font-family: 'Montserrat', system-ui, sans-serif;
 }
@@ -286,7 +286,7 @@ body.admin-ui .italic {
 }
 
 .admin-event-dot {
-  background: var(--admin-event-accent, #6e1420);
+  background: var(--admin-event-accent, #630213);
 }
 
 .admin-nav-count {

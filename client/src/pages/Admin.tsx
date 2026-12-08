@@ -108,8 +108,8 @@ const partyLabel = (value?: string | null) => partyOptions.find((o) => o.value =
 
 const partyVisuals: Record<Party, { accent: string; deep: string; soft: string; border: string }> = {
   // Les deux listes partagent le même habillage neutre ; seul l'état actif passe en rouge.
-  jessica: { accent: "#6e1420", deep: "#1f1f22", soft: "#f3f3f4", border: "transparent" },
-  geldi: { accent: "#6e1420", deep: "#1f1f22", soft: "#f3f3f4", border: "transparent" },
+  jessica: { accent: "#630213", deep: "#1f1f22", soft: "#f3f3f4", border: "transparent" },
+  geldi: { accent: "#630213", deep: "#1f1f22", soft: "#f3f3f4", border: "transparent" },
 };
 
 function parseImportRows(text: string, defaults: { guestCount: number; ceremonyChoice: string; party: string }) {
@@ -180,11 +180,11 @@ function getEventInvitationUrl(guest: GuestRecord) {
 
 // Couleur d'accent de l'admin selon l'événement géré, et couleur de chaque liste.
 const EVENT_ACCENTS: Record<WeddingEventKey, string> = {
-  customary: "#a0532f", // terracotta
-  civil: "#9a4f68", // rose poudré soutenu
-  evening: "#1f1d1b", // noir de la soirée
+  customary: "#18204c", // marine du faire-part coutumier
+  civil: "#58715b", // vert sauge du faire-part civil
+  evening: "#630213", // bordeaux du faire-part de la soirée
 };
-const DEFAULT_ACCENT = "#6e1420";
+const DEFAULT_ACCENT = "#630213";
 const LIST_ACCENTS: Record<"jessica" | "geldi", string> = {
   jessica: "#7d2e6b", // prune
   geldi: "#2d4a72", // bleu nuit
@@ -1001,7 +1001,7 @@ export default function Admin() {
                   className="group flex flex-col rounded-3xl p-7 text-left transition-transform duration-300 hover:-translate-y-1"
                   style={{ background: event.background, color: event.ink }}
                 >
-                  <span className="text-[11px] uppercase tracking-[0.06em]" style={{ color: event.accent }}>{event.date.replace(" 2027", "")} · {event.time}</span>
+                  <span className="text-[11px] uppercase tracking-[0.06em]" style={{ color: event.accent }}>{event.date.replace(" 2027", "")}, {event.time}</span>
                   <span className="mt-4 text-3xl font-semibold" style={{ color: event.accent }}>{event.shortLabel}</span>
                   <span className="mt-2 font-serif text-2xl">{event.label}</span>
                   <span className="mt-1 text-sm opacity-70">{event.theme}</span>
@@ -1012,7 +1012,7 @@ export default function Admin() {
                     <span><strong className="block font-serif text-2xl tabular-nums">{list.length}</strong>invitation{list.length > 1 ? "s" : ""}</span>
                     <span><strong className="block font-serif text-2xl tabular-nums">{people}<span className="text-sm opacity-50">/{event.capacity}</span></strong>présents</span>
                   </span>
-                  <span className="mt-6 text-[11px] uppercase tracking-[0.06em]" style={{ color: event.accent }}>Gérer cet événement →</span>
+                  <span className="mt-6 text-[11px] uppercase tracking-[0.06em]" style={{ color: event.accent }}>Gérer cet événement</span>
                 </button>
               );
             })}
@@ -1128,7 +1128,7 @@ export default function Admin() {
     "--admin-event-ink": activeEventTheme.ink,
     "--admin-event-lace": activeEventTheme.lace,
     "--admin-event-wash": `${activeEventTheme.accent}12`,
-    "--party-accent": activeParty?.accent ?? activeEventTheme.accent,
+    "--party-accent": activeEventTheme.accent,
     "--party-deep": activeParty?.deep ?? activeEventTheme.ink,
     "--party-soft": activeParty?.soft ?? activeEventTheme.paper,
     "--party-border": activeParty?.border ?? activeEventTheme.lace,
@@ -1561,7 +1561,7 @@ export default function Admin() {
                   <section className="rounded-3xl p-6" style={{ background: event.background, color: event.ink }}>
                     <div className="flex flex-wrap items-end justify-between gap-4">
                       <div>
-                        <p className="text-[11px] uppercase tracking-[0.06em]" style={{ color: event.accent }}>Capacité · {event.theme}</p>
+                        <p className="text-[11px] uppercase tracking-[0.06em]" style={{ color: event.accent }}>Capacité, {event.theme}</p>
                         <p className="mt-2 font-serif text-3xl tabular-nums">{count}<span className="text-base opacity-50"> / {event.capacity} personnes</span></p>
                       </div>
                       <p className="text-sm opacity-70">{count >= event.capacity ? "Complet" : `${event.capacity - count} places restantes`}</p>
@@ -1796,7 +1796,7 @@ export default function Admin() {
                 <article
                   key={guest.id}
                   style={isParty(guest.party) ? {
-                    "--guest-party-accent": partyVisuals[guest.party].accent,
+                    "--guest-party-accent": EVENT_ACCENTS[currentEvent],
                     "--guest-party-soft": partyVisuals[guest.party].soft,
                     "--guest-party-deep": partyVisuals[guest.party].deep,
                     "--guest-party-border": partyVisuals[guest.party].border,

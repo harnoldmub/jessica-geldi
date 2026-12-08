@@ -47,8 +47,8 @@ export const defaultSiteSettings: SiteSettings = {
     const event = weddingEvents[key];
     result[key] = {
       venue: event.venue,
-      address: "Kinshasa, RD Congo",
-      mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(`${event.venue}, Kinshasa`)}`,
+      address: event.address,
+      mapsUrl: `https://maps.google.com/?q=${encodeURIComponent(`${event.venue.split(" – ")[0]}, ${event.address}`)}`,
       note: event.themeNote,
     };
     return result;
@@ -56,10 +56,10 @@ export const defaultSiteSettings: SiteSettings = {
   program: eventKeys.flatMap((key): SiteSettings["program"] =>
     key === "civil"
       ? [
-          { event: key, time: "13H", title: "Mariage civil", text: weddingEvents[key].theme },
+          { event: key, time: "13H", title: "Mariage civil", text: "" },
           { event: key, time: "15H", title: "Bénédiction", text: "" },
         ]
-      : [{ event: key, time: weddingEvents[key].time, title: weddingEvents[key].label, text: weddingEvents[key].theme }],
+      : [{ event: key, time: weddingEvents[key].time, title: weddingEvents[key].label, text: "" }],
   ),
   contribution: {
     enabled: true,
@@ -96,8 +96,17 @@ export function normalizeStoredSiteSettings(raw: unknown): unknown {
         value.events[key] = defaults.events[key];
         continue;
       }
-      if (!current.venue || /à confirmer/i.test(current.venue)) {
-        value.events[key] = { ...current, venue: defaults.events[key].venue, mapsUrl: defaults.events[key].mapsUrl };
+      // Anciens lieux (« Pullman Hotel », lieu + adresse collés, « à confirmer ») → salle et adresse définitives
+      if (!current.venue || /à confirmer|^(Pullman|Hilton|Fleuve Congo) Hotel$|, \d+ (avenue|boulevard)/i.test(current.venue)) {
+        value.events[key] = {
+          ...current,
+          venue: defaults.events[key].venue,
+          address: defaults.events[key].address,
+          mapsUrl: defaults.events[key].mapsUrl,
+        };
+      }
+      if (!value.events[key].address || /^Kinshasa(, RD Congo)?$/i.test(value.events[key].address)) {
+        value.events[key] = { ...value.events[key], address: defaults.events[key].address };
       }
       if (key === "civil" && current.note === "Une palette douce et lumineuse, rose poudré, bleu ciel, lilas et crème.") {
         value.events[key] = { ...value.events[key], note: "" };
@@ -118,9 +127,9 @@ export function normalizeStoredSiteSettings(raw: unknown): unknown {
         ...item,
         event,
         title: isOldDefault("title", /^Mariage (religieux|civil)$/) ? fallback.title : item.title,
-        time: item.event === "religious" && item.time === "11H" ? fallback.time : item.time,
-        // Anciens textes par défaut (« lieu à confirmer », « Thème · Kinshasa, Congo. ») → le thème seul
-        text: isOldDefault("text", /lieu à confirmer|· Kinshasa, Congo\.?$/i) ? fallback.text : item.text,
+        time: (item.event === "religious" && item.time === "11H") || /à confirmer/i.test(item.time ?? "") ? fallback.time : item.time,
+        // Anciens textes par défaut (lieu à confirmer, thème seul ou « thème · Kinshasa ») : plus rien sous l'heure
+        text: isOldDefault("text", /lieu à confirmer|· Kinshasa, Congo\.?$|^(Bohème chic|Pastel|Chic et Élégant|Tenue en pagne|Tenue de gala)$/i) ? fallback.text : item.text,
       };
     });
     // Ancien programme du civil (une seule ligne à 11H) → civil à 13H puis bénédiction à 15H
