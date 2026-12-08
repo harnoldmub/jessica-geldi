@@ -404,11 +404,11 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       key: "opening",
       tone: "strong",
       render: (t) => (
-        <div className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden px-5 pb-12 text-white">
+        <div className={`relative flex ${PDF_MODE ? "min-h-[853px]" : "min-h-[100svh]"} flex-col justify-end overflow-hidden px-5 pb-12 text-white`}>
           <img src={heroMain} alt="Geldy et Jessica" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 35%, ${theme.band}55 60%, ${theme.band} 100%)` }} />
           <div className="relative text-center">
-            <h1 className="font-serif font-normal tracking-tight" style={{ fontSize: "clamp(4rem, 17vw, 6rem)", lineHeight: 0.85 }}>
+            <h1 className="font-normal tracking-tight" style={{ fontFamily: "\"Bodoni Moda\", serif", fontSize: "clamp(3rem, 15vw, 5rem)", lineHeight: 0.85 }}>
               <span className="block text-left">Geldy</span>
               <span className="block whitespace-nowrap"><span className="signature">&amp;</span> Jessica</span>
             </h1>
@@ -457,7 +457,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
         <>
           <div className="relative">
           <Title style={{ color: t.accent }}>Programme</Title>
-          {details.venue && !/à confirmer/i.test(details.venue) && (
+          {event.venue && (
             <p className="mt-2 font-body text-[1.1rem] leading-6">
               {event.venue}
               <span className="block text-[0.95rem] opacity-85">Kinshasa, RD Congo</span>
@@ -484,9 +484,11 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       render: (t) => (
         <>
           <Title style={{ color: t.accent }}>Dress code</Title>
-          {event.palette.length > 0 ? (
+          {eventKey === "customary" ? (
+            <><p className="mt-3 font-body text-xl">Tenue en pagne</p><div className="mt-6 flex justify-center gap-8">{[{color:"#76268c",label:"Famille de Jessica",family:"Kalemba"},{color:"#1639ad",label:"Famille de Geldy",family:"Kasenga"}].map(item => <div key={item.family} className="flex flex-col items-center gap-2"><span className="h-20 w-20 rounded-full ring-1 ring-black/10" style={{background:item.color}}/><span className="font-body text-base">{item.label}</span><Caps>{item.family}</Caps></div>)}</div></>
+          ) : event.palette.length > 0 ? (
             <>
-              <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">Nous serons ravis si vos tenues accompagnent notre palette&nbsp;: {event.theme.toLowerCase()}.</p>
+              <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{event.themeNote}</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {event.palette.map((color, index) => (
                   <div key={color} className="flex w-14 flex-col items-center gap-2">
@@ -495,13 +497,13 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
                   </div>
                 ))}
               </div>
-              {(details.note || event.themeNote) && (
+              {eventKey !== "civil" && (details.note || event.themeNote) && (
                 <p className="mx-auto mt-6 max-w-xs font-body text-base italic leading-7 opacity-90">{event.themeNote}</p>
               )}
             </>
           ) : (
             // Pas de couleur imposée (soirée) : une seule phrase, puis les interdits
-            <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{event.themeNote}</p>
+            <p className="mx-auto mt-3 max-w-xs font-body text-[1.15rem] leading-7">{event.theme}. {event.themeNote}</p>
           )}
           <DressRestrictions eventKey={eventKey} className="mt-7" />
         </>
