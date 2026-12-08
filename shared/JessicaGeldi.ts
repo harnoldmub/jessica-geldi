@@ -41,9 +41,9 @@ export const weddingEvents: Record<WeddingEventKey, {
     capacity: 400,
     palette: ["#F4E7D5", "#B66E4B", "#D8A677", "#7E8A63"],
     colorNames: ["Ivoire", "Terracotta", "Argile", "Sauge"],
-    accent: "#B66E4B",
-    background: "#FBF4EA",
-    ink: "#3B261F",
+    accent: "#171D43",
+    background: "#FBEDD0",
+    ink: "#171D43",
   },
   civil: {
     key: "civil",
@@ -59,9 +59,9 @@ export const weddingEvents: Record<WeddingEventKey, {
     capacity: 200,
     palette: ["#F8D7DA", "#CDE7F0", "#DCC6E8", "#FFF4C7"],
     colorNames: ["Rose", "Bleu ciel", "Lilas", "Crème"],
-    accent: "#C88FA0",
-    background: "#FFF8FA",
-    ink: "#3A2A33",
+    accent: "#456352",
+    background: "#FBE8BF",
+    ink: "#456352",
   },
   evening: {
     key: "evening",
@@ -78,9 +78,9 @@ export const weddingEvents: Record<WeddingEventKey, {
     palette: [],
     colorNames: [],
     forbiddenColors: [{ name: "Blanc", hex: "#FFFFFF" }],
-    accent: "#C9A45C",
-    background: "#F8F5EF",
-    ink: "#171717",
+    accent: "#710B20",
+    background: "#FDE5CA",
+    ink: "#710B20",
   },
 };
 
@@ -146,7 +146,7 @@ export const JessicaGeldi = {
     {
       period: "10 février · Pullman Hotel",
       title: "Mariage coutumier",
-      body: "Une ambiance bohème chic, familiale et chaleureuse pour honorer nos traditions.",
+      body: "Une célébration familiale et chaleureuse pour honorer nos traditions.",
       image: null as null | string,
     },
     {
@@ -194,7 +194,7 @@ export const JessicaGeldi = {
     },
     {
       q: "Quels sont les thèmes ?",
-      a: "Le coutumier est Bohème chic, le civil et la bénédiction Pastel, la soirée dansante Chic et Élégant.",
+      a: "Tenue en pagne pour le coutumier, tons pastel ou clairs pour le civil et la bénédiction, tenue de gala pour la soirée. Le blanc est réservé aux mariés pour les deux dernières célébrations.",
     },
     {
       q: "Quels sont les horaires ?",
