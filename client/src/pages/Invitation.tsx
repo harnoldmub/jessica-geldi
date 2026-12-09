@@ -16,6 +16,7 @@ import { pageThemes } from "@/lib/eventThemes";
 import heroMain from "../../images/hero-cover.jpeg";
 // Soirée : photo aux roses rouges
 import heroEvening from "../../images/hero-cover-soiree.jpeg";
+import heroCustomary from "../../images/hero-cover-coutumier.jpeg";
 // Versions légères dédiées à l'invitation (vignettes N&B 360 px, fond du programme 720 px)
 import gallery1 from "../../images/gallery-1-sm.jpeg";
 import gallery2 from "../../images/gallery-2-sm.jpeg";
@@ -256,7 +257,7 @@ function PresenceConfirm({ guest, token, accent, ink, onAccent = "#fff" }: { gue
   return (
     <div>
       <Title style={{ color: accent }}>Confirmer ma présence</Title>
-      <p className="mx-auto mt-2 max-w-xs font-slab font-light text-lg leading-7">Merci de nous répondre au plus tôt.</p>
+      <p className="mx-auto mt-2 max-w-xs font-slab font-light text-lg leading-7">Merci de nous indiquer votre présence au plus tard le 20 janvier 2027. Nous compterons UNIQUEMENT les présences confirmées à cette date.</p>
       <div className="mx-auto mt-6 grid max-w-xs gap-2.5">
         {([
           ["confirmed", "Je serai là"],
@@ -406,14 +407,14 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       tone: "strong",
       render: (t) => (
         <div className={`relative flex ${PDF_MODE ? "min-h-[853px]" : "min-h-[100svh]"} flex-col justify-end overflow-hidden px-5 pb-12 text-white`}>
-          <img src={eventKey === "evening" ? heroEvening : heroMain} alt="Geldy et Jessica" {...{ fetchpriority: "high" }} className="absolute inset-0 h-full w-full object-cover object-top" />
+          <img src={eventKey === "evening" ? heroEvening : eventKey === "customary" ? heroCustomary : heroMain} alt="Geldy et Jessica" {...{ fetchpriority: "high" }} className="absolute inset-0 h-full w-full object-cover object-top" />
           <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 35%, ${theme.band}55 60%, ${theme.band} 100%)` }} />
           <div className="relative text-center">
             <h1 className="font-normal" style={{ fontFamily: "'Great Vibes', cursive", fontSize: "clamp(3.6rem, 19vw, 6rem)", lineHeight: 0.95 }}>
               <span className="block text-left">Geldy</span>
               <span className="block whitespace-nowrap">&amp; Jessica</span>
             </h1>
-            <p className="mt-5 font-slab text-lg font-light">{event.date}</p>
+            <p className="mt-5 font-slab text-[1.35rem] font-light italic">{event.date}</p>
             <div style={{ fontFamily: "'Roboto Slab', serif", fontWeight: 300 }} className="mt-3 text-[0.95rem] uppercase leading-7 tracking-[0.22em]"><p>{event.label}</p><p>Kinshasa, Congo</p></div>
           </div>
         </div>
@@ -427,7 +428,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
           <Title className="normal-case" style={{ color: t.accent }}>Cher(e) {guest.firstName.trim()},</Title>
           <p className="mx-auto mt-4 max-w-sm font-slab font-light text-[1.15rem] leading-8">{settings.invitationText}</p>
           <p className="mx-auto mt-3 max-w-sm font-slab font-light text-[1.15rem] leading-8">
-            Nous serons heureux de vous accueillir {details.venue && details.venue !== "Lieu à confirmer" ? <>{/^h[ôo]tel/i.test(details.venue) ? "à l'" : "au "}{details.venue}, </> : null}{details.address}.
+            Nous serons heureux de vous accueillir {details.venue && details.venue !== "Lieu à confirmer" ? <>{/^h[ôo]tel/i.test(details.venue) ? "à l'" : "au "}<strong className="font-semibold">{details.venue}</strong>, </> : null}{details.address}.
           </p>
         </>
       ),
@@ -543,7 +544,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
         </>
       ),
     },
-    ...(settings.contribution.enabled
+    ...(settings.contribution.enabled && eventKey !== "civil"
       ? [{
           key: "gifts",
           tone: "strong" as const,
