@@ -17,6 +17,7 @@ import heroMain from "../../images/hero-cover.jpeg";
 // Soirée : photo aux roses rouges
 import heroEvening from "../../images/hero-cover-soiree.jpeg";
 import heroCustomary from "../../images/hero-cover-coutumier.jpeg";
+import heroCivil from "../../images/hero-cover-civil.jpeg";
 // Versions légères dédiées à l'invitation (vignettes N&B 360 px, fond du programme 720 px)
 import gallery1 from "../../images/gallery-1-sm.jpeg";
 import gallery2 from "../../images/gallery-2-sm.jpeg";
@@ -407,7 +408,7 @@ function InvitationPage({ guest, token, eventKey, settings, showBack }: { guest:
       tone: "strong",
       render: (t) => (
         <div className={`relative flex ${PDF_MODE ? "min-h-[853px]" : "min-h-[100svh]"} flex-col justify-end overflow-hidden px-5 pb-12 text-white`}>
-          <img src={eventKey === "evening" ? heroEvening : eventKey === "customary" ? heroCustomary : heroMain} alt="Geldy et Jessica" {...{ fetchpriority: "high" }} className="absolute inset-0 h-full w-full object-cover object-top" />
+          <img src={eventKey === "evening" ? heroEvening : eventKey === "customary" ? heroCustomary : eventKey === "civil" ? heroCivil : heroMain} alt="Geldy et Jessica" {...{ fetchpriority: "high" }} className="absolute inset-0 h-full w-full object-cover object-top" />
           <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 35%, ${theme.band}55 60%, ${theme.band} 100%)` }} />
           <div className="relative text-center">
             <h1 className="font-normal" style={{ fontFamily: "'Great Vibes', cursive", fontSize: "clamp(3.6rem, 19vw, 6rem)", lineHeight: 0.95 }}>
